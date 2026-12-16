@@ -26,6 +26,10 @@ export type Draft = {
   allowGuestDishes: boolean;
   partyOptions: PartyOptions;
   menu: { name: string; slots: number }[];
+  /** Set by "Host again": after publishing, offer to re-invite this event's guests. */
+  copyGuestsFrom?: { eventId: string; title: string };
+  /** Map position from an address suggestion. */
+  place?: { lat: number; lng: number; city?: string; countryCode?: string };
 };
 
 export const deviceTimeZone = () =>
@@ -86,6 +90,7 @@ export function validateDraft(
     timezone,
     locationName: d.locationName.trim() || undefined,
     address: d.address.trim() || undefined,
+    place: d.address.trim() ? d.place : undefined,
     addressVisibility: d.addressGoingOnly ? 'going' : 'all',
     allowGuestDishes: d.allowGuestDishes,
     partyOptions: { ...d.partyOptions, dressCode: d.partyOptions.dressCode?.trim() || undefined },

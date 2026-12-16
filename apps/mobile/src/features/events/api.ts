@@ -384,3 +384,107 @@ export function useAddDish(eventId: string, userId: string | undefined) {
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.event(eventId) }),
   });
 }
+
+export type MyInvite = {
+  id: string;
+  rsvp: {
+    status: 'yes' | 'maybe' | 'no';
+    adults: number;
+    kids: number;
+    dietary_note: string | null;
+  } | null;
+};
+
+/** The signed-in guest's own invite and RSVP for this event. */
+export function useMyInvite(eventId: string, userId: string | undefined) {
+  return useQuery({
+    queryKey: ['events', eventId, 'my-invite', userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('invites')
+        .select('id, rsvp:rsvps (status, adults, kids, dietary_note)')
+        .eq('event_id', eventId)
+        .eq('user_id', userId!)
+        .is('removed_at', null)
+        .maybeSingle();
+      if (error) throw error;
+      return data as unknown as MyInvite | null;
+    },
+  });
+}
+
+export function useSaveRsvp(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (r: {
+      inviteId: string;
+      status: 'yes' | 'maybe' | 'no';
+      adults: number;
+      kids: number;
+      dietaryNote?: string | null;
+    }) => {
+      const { error } = await supabase.from('rsvps').upsert(
+        {
+          invite_id: r.inviteId,
+          status: r.status,
+          adults: r.status === 'no' ? 0 : r.adults,
+          kids: r.status === 'no' ? 0 : r.kids,
+          dietary_note: r.dietaryNote ?? null,
+          via: 'app',
+        },
+        { onConflict: 'invite_id' },
+      );
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['events'] });
+      qc.invalidateQueries({ queryKey: keys.address(eventId) });
+    },
+  });
+}
+
+export type Post = { id: string; body: string; created_at: string; author_id: string | null };
+
+export function usePosts(eventId: string) {
+  return useQuery({
+    queryKey: ['events', eventId, 'posts'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('event_posts')
+        .select('id, body, created_at, author_id')
+        .eq('event_id', eventId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data as Post[];
+    },
+  });
+}
+
+export function useAddPost(eventId: string, userId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: string) => {
+      const { error } = await supabase
+        .from('event_posts')
+        .insert({ event_id: eventId, author_id: userId, body: body.trim() });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['events', eventId, 'posts'] }),
+  });
+}
+
+/** Deletes the event for everyone (primary host only). */
+export function useDeleteEvent(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from('events').delete().eq('id', eventId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: keys.event(eventId) });
+      qc.invalidateQueries({ queryKey: ['events'] });
+    },
+  });
+}

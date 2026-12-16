@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { useThemes } from '@/features/events/api';
 import type { Draft } from '@/features/events/draft-store';
+import { AddressField } from '@/features/places/address-field';
 import { DateTimeField } from '@/ui/date-time-field';
 import {
   FieldError,
@@ -147,13 +148,16 @@ export function EventForm({
           maxLength={120}
           error={errors.locationName}
         />
-        <TextField
-          label="Full address"
+        <AddressField
           value={d.address}
-          onChangeText={(address) => set({ address })}
-          placeholder="12 Maple Ave, Springfield"
-          textContentType="fullStreetAddress"
-          maxLength={300}
+          onChangeText={(address) => set({ address, place: undefined })}
+          onPick={(p) =>
+            set({
+              address: p.address,
+              place: { lat: p.lat, lng: p.lng, city: p.city, countryCode: p.countryCode },
+              ...(d.locationName.trim() || !p.city ? {} : { locationName: p.city }),
+            })
+          }
           error={errors.address}
         />
         <ToggleRow

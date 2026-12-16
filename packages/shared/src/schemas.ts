@@ -46,6 +46,15 @@ export const eventInput = z
     timezone: ianaTimeZone,
     locationName: z.string().trim().max(120).optional(),
     address: z.string().trim().max(300).optional(),
+    /** Set when the address was picked from a suggestion. */
+    place: z
+      .object({
+        lat: z.number().min(-90).max(90),
+        lng: z.number().min(-180).max(180),
+        city: z.string().max(120).optional(),
+        countryCode: z.string().length(2).optional(),
+      })
+      .optional(),
     addressVisibility: z.enum(ADDRESS_VISIBILITY).default('going'),
     capacity: z.number().int().min(1).max(1000).optional(),
     allowGuestDishes: z.boolean().default(true),

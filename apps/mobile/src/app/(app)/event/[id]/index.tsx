@@ -22,6 +22,7 @@ import {
   type MenuItem,
 } from '@/features/events/api';
 import { useInvites } from '@/features/invites/api';
+import { RsvpCard, Updates } from '@/features/events/event-sections';
 import { ThemeCover } from '@/features/events/theme-cover';
 import { useSession } from '@/providers/session';
 import { Button } from '@/ui/button';
@@ -41,6 +42,7 @@ export default function EventScreen() {
   const address = useEventAddress(id);
   const tokens = useThemeTokens(event.data?.theme_id);
   const people = usePeople([event.data?.host_id]);
+  const [openedAt] = useState(() => Date.now());
 
   if (event.isPending)
     return <ActivityIndicator style={{ marginTop: space.xl }} color={colors.primary} />;
@@ -50,6 +52,7 @@ export default function EventScreen() {
   const isHost = e.host_id === me;
   const cancelled = e.status === 'cancelled';
   const hostName = people.data?.[e.host_id] || 'Host';
+  const past = new Date(e.starts_at).getTime() < openedAt - 12 * 3600 * 1000;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -116,12 +119,33 @@ export default function EventScreen() {
         <Menu event={e} me={me} isHost={isHost} hostName={hostName} readOnly={cancelled} />
       ) : null}
 
-      {isHost && !cancelled ? (
+      {!isHost && !cancelled && !past ? (
+        <RsvpCard eventId={e.id} userId={me} allowPlusOnes={!!e.party_options.allow_plus_ones} />
+      ) : null}
+
+      {isHost && !cancelled && !past ? (
+        <View style={styles.hostActions}>
+          <Button
+            title="Invite friends"
+            onPress={() => router.push({ pathname: '/event/[id]/invite', params: { id } })}
+            style={{ flex: 1 }}
+          />
+          <Button
+            title="Nudge"
+            variant="outline"
+            onPress={() => router.push({ pathname: '/event/[id]/nudge', params: { id } })}
+            style={{ flex: 1 }}
+          />
+        </View>
+      ) : null}
+      {isHost && past ? (
         <Button
-          title="Invite friends"
-          onPress={() => router.push({ pathname: '/event/[id]/invite', params: { id } })}
+          title="Host again"
+          onPress={() => router.push({ pathname: '/event/[id]/host-again', params: { id } })}
         />
       ) : null}
+
+      <Updates eventId={e.id} userId={me} isHost={isHost} readOnly={cancelled} />
 
       {isHost ? <Guests eventId={e.id} /> : null}
     </ScrollView>
@@ -402,6 +426,7 @@ const styles = StyleSheet.create({
   addLink: { color: colors.primary, fontWeight: '600', paddingVertical: space.xs },
   addRow: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
   tally: { color: colors.inkMuted, fontWeight: '600' },
+  hostActions: { flexDirection: 'row', gap: space.sm },
   guest: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   rsvp: { fontSize: 13, fontWeight: '700', color: colors.inkMuted },
   error: { color: colors.danger, padding: space.xs },

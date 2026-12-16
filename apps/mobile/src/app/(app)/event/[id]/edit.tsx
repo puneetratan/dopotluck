@@ -2,6 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Pressable,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -14,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   useCancelEvent,
+  useDeleteEvent,
   useEvent,
   useEventAddress,
   useUpdateEvent,
@@ -51,6 +54,8 @@ function EditForm({ event: e, address }: { event: EventDetail; address: string |
   const [cancelMessage, setCancelMessage] = useState('');
   const update = useUpdateEvent(e.id);
   const cancel = useCancelEvent(e.id, session?.user.id);
+  const remove = useDeleteEvent(e.id);
+  const isPrimaryHost = e.host_id === session?.user.id;
 
   const original = new Date(e.starts_at);
   const timeChanged = draft.start.getTime() !== original.getTime();
@@ -73,6 +78,21 @@ function EditForm({ event: e, address }: { event: EventDetail; address: string |
     const r = validateDraft(draft, e.timezone);
     if (!r.ok) return setErrors(r.errors);
     update.mutate(r.event, { onSuccess: () => router.back() });
+  }
+
+  function confirmDelete() {
+    Alert.alert(
+      `Delete ${e.title}?`,
+      'This removes the event, its menu and every RSVP for everyone. To keep a record and tell guests, cancel it instead.',
+      [
+        { text: 'Keep', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => remove.mutate(undefined, { onSuccess: () => router.dismissTo('/') }),
+        },
+      ],
+    );
   }
 
   function cancelEvent() {
@@ -99,6 +119,12 @@ function EditForm({ event: e, address }: { event: EventDetail; address: string |
             onPress={() => setConfirmCancel(true)}
             style={styles.cancelButton}
           />
+          {isPrimaryHost ? (
+            <Pressable accessibilityRole="button" onPress={confirmDelete} style={styles.deleteLink}>
+              <Text style={styles.deleteText}>Delete event</Text>
+            </Pressable>
+          ) : null}
+          {remove.error ? <Text style={styles.errorText}>{remove.error.message}</Text> : null}
         </ScrollView>
         <View style={styles.footer}>
           {Object.keys(errors).length > 0 ? (
@@ -150,6 +176,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
   cancelButton: { borderColor: colors.danger },
+  deleteLink: { alignSelf: 'center', padding: space.sm },
+  deleteText: { color: colors.danger, fontWeight: '600' },
   footer: {
     padding: space.md,
     gap: space.sm,

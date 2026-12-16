@@ -78,6 +78,21 @@ describe('create_event', () => {
     expect(addr!.address).toBe('12 Maple Ave');
   });
 
+  it('stores the place picked from a suggestion', async () => {
+    const [row] = await create(
+      ids.host,
+      toCreateEventPayload({
+        ...input,
+        place: { lat: 40.7128, lng: -74.006, city: 'New York', countryCode: 'us' },
+      }),
+    );
+    const { rows } = await db.query<{ lat: number; city: string; country_code: string }>(
+      `select lat, city, country_code from events where id = $1`,
+      [row!.id],
+    );
+    expect(rows[0]).toEqual({ lat: 40.7128, city: 'New York', country_code: 'US' });
+  });
+
   it('always makes the caller the host', async () => {
     const [row] = await create(ids.stranger, { ...toCreateEventPayload(input), host_id: ids.host });
     const [event] = await as<{ host_id: string }>(

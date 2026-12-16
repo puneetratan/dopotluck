@@ -100,3 +100,29 @@ describe('dishes', () => {
     expect(findSimilarDish('pie', menu)).toBeNull();
   });
 });
+
+describe('toEventUpdate', () => {
+  const base = {
+    type: 'potluck',
+    title: 'Potluck',
+    startsAt: '2027-11-07T18:00:00-05:00',
+    timezone: 'America/New_York',
+  } as const;
+  it('keeps the stored map position when the address was not re-picked', async () => {
+    const { toEventUpdate } = await import('./events');
+    const u = toEventUpdate(eventInput.parse({ ...base, address: '12 Maple Ave' }));
+    expect('lat' in u).toBe(false);
+  });
+  it('writes a newly picked place and clears it with the address', async () => {
+    const { toEventUpdate } = await import('./events');
+    const picked = toEventUpdate(
+      eventInput.parse({
+        ...base,
+        address: '1 Main St',
+        place: { lat: 1, lng: 2, countryCode: 'US' },
+      }),
+    );
+    expect(picked).toMatchObject({ lat: 1, lng: 2, country_code: 'US' });
+    expect(toEventUpdate(eventInput.parse(base))).toMatchObject({ lat: null, lng: null });
+  });
+});

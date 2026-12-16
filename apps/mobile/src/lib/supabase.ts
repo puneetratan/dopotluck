@@ -18,6 +18,8 @@ export const supabase = createClient(url, anonKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // PKCE: the browser sign-in (Google) returns a one-time code, not tokens in the URL.
+    flowType: 'pkce',
   },
 });
 

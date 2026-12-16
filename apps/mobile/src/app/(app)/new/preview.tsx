@@ -40,9 +40,17 @@ export default function Preview() {
   function publish() {
     createEvent.mutate(event, {
       onSuccess: (id) => {
+        const from = draft?.copyGuestsFrom;
         clearDraft();
         router.dismissAll();
         router.push({ pathname: '/event/[id]', params: { id } });
+        // "Host again" with guests: go straight to re-inviting them.
+        if (from) {
+          router.push({
+            pathname: '/event/[id]/invite',
+            params: { id, from: from.eventId, fromTitle: from.title },
+          });
+        }
       },
     });
   }

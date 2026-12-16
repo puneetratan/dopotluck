@@ -21,6 +21,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: BUNDLE_ID,
     supportsTablet: true,
     associatedDomains: ['applinks:dopotluck.com'],
+    usesAppleSignIn: true,
   },
   android: {
     package: BUNDLE_ID,
@@ -29,6 +30,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       foregroundImage: './assets/images/android-icon-foreground.png',
     },
     predictiveBackGestureEnabled: false,
+    // https://dopotluck.com/e/<token> opens the app when it's installed
+    // (needs /.well-known/assetlinks.json on the website, see docs/SETUP.md).
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        data: [{ scheme: 'https', host: 'dopotluck.com', pathPrefix: '/e/' }],
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
   },
   web: {
     favicon: './assets/images/favicon.png',
@@ -44,6 +55,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-sqlite',
+    'expo-apple-authentication',
+    ['expo-notifications', { color: '#5A3E9A' }],
     [
       'expo-contacts',
       {
@@ -52,6 +65,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
   ],
+  extra: {
+    // Push notifications need an EAS project: `npx eas-cli init`, then set EAS_PROJECT_ID.
+    eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined,
+  },
   experiments: {
     typedRoutes: true,
     reactCompiler: true,

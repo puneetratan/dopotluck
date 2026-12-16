@@ -6,7 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { useEvent } from '@/features/events/api';
-import { useCreateInvites, useInvites, usePastFriends, useShareLink } from '@/features/invites/api';
+import {
+  useCreateInvites,
+  useInvites,
+  usePastFriends,
+  useShareLink,
+  type NewInvite,
+} from '@/features/invites/api';
 import {
   copyText,
   sendByEmail,
@@ -27,7 +33,11 @@ const CHANNELS = [
 ] as const;
 
 export default function InviteScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from, fromTitle } = useLocalSearchParams<{
+    id: string;
+    from?: string;
+    fromTitle?: string;
+  }>();
   const { session } = useSession();
   const me = session?.user.id;
   const event = useEvent(id);
@@ -118,6 +128,16 @@ export default function InviteScreen() {
             ))}
           </View>
         </Section>
+
+        {from ? (
+          <PreviousGuests
+            eventId={id}
+            fromId={from}
+            fromTitle={fromTitle ?? 'your last event'}
+            message={message}
+            title={e.title}
+          />
+        ) : null}
 
         {friendList.length > 0 ? (
           <Section
@@ -240,3 +260,104 @@ const styles = StyleSheet.create({
   footer: { padding: space.md, borderTopWidth: 1, borderTopColor: colors.border },
   error: { color: colors.danger, padding: space.sm, textAlign: 'center' },
 });
+
+/** "Host again": everyone from the copied event, invited in one go. */
+function PreviousGuests({
+  eventId,
+  fromId,
+  fromTitle,
+  message,
+  title,
+}: {
+  eventId: string;
+  fromId: string;
+  fromTitle: string;
+  message: string;
+  title: string;
+}) {
+  const { session } = useSession();
+  const previous = useInvites(fromId);
+  const current = useInvites(eventId);
+  const create = useCreateInvites(eventId, session?.user.id);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const have = new Set(
+    (current.data ?? []).flatMap((i) => [i.user_id, i.phone, i.email].filter(Boolean)),
+  );
+  const todo = (previous.data ?? []).filter(
+    (p) =>
+      p.name !== 'Former guest' &&
+      !(p.user_id && have.has(p.user_id)) &&
+      !(p.phone && have.has(p.phone)) &&
+      !(p.email && have.has(p.email)),
+  );
+  if (!previous.data || todo.length === 0) return null;
+
+  const app = todo.filter((p) => p.user_id);
+  const sms = todo.filter((p) => !p.user_id && p.phone);
+  const mail = todo.filter((p) => !p.user_id && !p.phone && p.email);
+
+  async function inviteAll() {
+    setBusy(true);
+    setError(null);
+    try {
+      const rows: NewInvite[] = app.map((p) => ({
+        name: p.name ?? 'Guest',
+        userId: p.user_id,
+        channel: 'app' as const,
+      }));
+      if (
+        sms.length &&
+        (await sendByText(
+          sms.map((p) => p.phone!),
+          message,
+        ))
+      ) {
+        rows.push(
+          ...sms.map((p) => ({ name: p.name ?? 'Guest', phone: p.phone, channel: 'sms' as const })),
+        );
+      }
+      if (
+        mail.length &&
+        (await sendByEmail(
+          mail.map((p) => p.email!),
+          title,
+          message,
+        ))
+      ) {
+        rows.push(
+          ...mail.map((p) => ({
+            name: p.name ?? 'Guest',
+            email: p.email,
+            channel: 'email' as const,
+          })),
+        );
+      }
+      await create.mutateAsync(rows);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section title={`Guests from ${fromTitle}`}>
+      <Text style={type.muted}>
+        {[
+          app.length ? `${app.length} with the app get it right away` : null,
+          sms.length ? `${sms.length} by text from your phone` : null,
+          mail.length ? `${mail.length} by email` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </Text>
+      <Text style={type.body} numberOfLines={3}>
+        {todo.map((p) => p.name ?? p.phone ?? p.email).join(', ')}
+      </Text>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Button title={`Invite all ${todo.length}`} loading={busy} onPress={inviteAll} />
+    </Section>
+  );
+}

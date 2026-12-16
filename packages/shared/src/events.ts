@@ -48,6 +48,10 @@ export function toCreateEventPayload(e: EventInput, status: 'draft' | 'published
     timezone: e.timezone,
     location_name: e.locationName ?? null,
     address: e.address ?? null,
+    lat: e.place?.lat ?? null,
+    lng: e.place?.lng ?? null,
+    city: e.place?.city ?? null,
+    country_code: e.place?.countryCode ?? null,
     address_visibility: e.addressVisibility,
     capacity: e.capacity ?? null,
     allow_guest_dishes: e.allowGuestDishes,
@@ -57,8 +61,22 @@ export function toCreateEventPayload(e: EventInput, status: 'draft' | 'published
 }
 export type CreateEventPayload = ReturnType<typeof toCreateEventPayload>;
 
-/** Columns a host can change after publishing (events table update). */
+/**
+ * Columns a host can change after publishing (events table update).
+ * The map position is only written when a new address was picked, or cleared
+ * when the address is removed; otherwise the stored one is kept.
+ */
 export function toEventUpdate(e: EventInput) {
+  const place = e.place
+    ? {
+        lat: e.place.lat,
+        lng: e.place.lng,
+        city: e.place.city ?? null,
+        country_code: e.place.countryCode ?? null,
+      }
+    : !e.address
+      ? { lat: null, lng: null, city: null, country_code: null }
+      : {};
   return {
     title: e.title,
     description: e.description ?? null,
@@ -67,6 +85,7 @@ export function toEventUpdate(e: EventInput) {
     ends_at: e.endsAt ?? null,
     location_name: e.locationName ?? null,
     address: e.address ?? null,
+    ...place,
     address_visibility: e.addressVisibility,
     allow_guest_dishes: e.allowGuestDishes,
     party_options: partyOptionsToRow(e.partyOptions),
