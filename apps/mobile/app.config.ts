@@ -49,9 +49,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#F8F5FB',
+        // the ant and tagline from the old app's splash, on its pink-purple
+        backgroundColor: '#AC3C82',
         image: './assets/images/splash-icon.png',
-        imageWidth: 160,
+        imageWidth: 240,
       },
     ],
     'expo-sqlite',
