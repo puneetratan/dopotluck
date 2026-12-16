@@ -320,12 +320,14 @@
       },
 
       // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+      // Local only: phone sign-in needs a provider switched on, even for the test number above.
+      // These are placeholders; test numbers never reach Twilio. Production SMS is set in the
+      // Supabase dashboard, not here.
       "twilio": {
-        "enabled": false,
-        "account_sid": "",
-        "message_service_sid": "",
-        // DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
-        "auth_token": "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+        "enabled": true,
+        "account_sid": "AC00000000000000000000000000000000",
+        "message_service_sid": "MG00000000000000000000000000000000",
+        "auth_token": "local-placeholder-not-a-secret"
       }
     },
 

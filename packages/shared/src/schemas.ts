@@ -23,6 +23,17 @@ export const menuCategoryInput = z.object({
   slots: z.number().int().min(0).max(30),
 });
 
+/** Extra settings stored in events.party_options (snake_case in the database). */
+export const partyOptions = z.object({
+  dressCode: z.string().trim().max(80).optional(),
+  giftNote: z.string().trim().max(200).optional(),
+  allowPlusOnes: z.boolean().default(false),
+  showGuestList: z.boolean().default(true),
+  byob: z.boolean().optional(),
+  countdown: z.boolean().optional(),
+});
+export type PartyOptions = z.infer<typeof partyOptions>;
+
 export const eventInput = z
   .object({
     type: z.enum(EVENT_TYPES),
@@ -38,6 +49,7 @@ export const eventInput = z
     addressVisibility: z.enum(ADDRESS_VISIBILITY).default('going'),
     capacity: z.number().int().min(1).max(1000).optional(),
     allowGuestDishes: z.boolean().default(true),
+    partyOptions: partyOptions.default({ allowPlusOnes: false, showGuestList: true }),
     menu: z.array(menuCategoryInput).max(12).default([]),
   })
   .refine((e) => !e.endsAt || new Date(e.endsAt) > new Date(e.startsAt), {
