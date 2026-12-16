@@ -1,0 +1,21 @@
+{
+  "name": "@dopotluck/supabase",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "start": "supabase start",
+    "reset": "supabase db reset",
+    "types": "supabase gen types typescript --local > ../packages/shared/src/database.types.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@dopotluck/shared": "workspace:*",
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^22",
+    "supabase": "^3.6.0",
+    "typescript": "~6.0.3",
+    "vitest": "^4.0.0"
+  }
+}

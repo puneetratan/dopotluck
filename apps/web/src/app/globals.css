@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+
+/* dopotluck brand: keep in step with packages/shared/src/brand.ts */
+@theme inline {
+  --color-brand: #5a3e9a;
+  --color-brand-dark: #432c78;
+  --color-accent: #be2566;
+  --color-ant: #e8894a;
+  --color-canvas: #f8f5fb;
+  --color-ink: #1e1828;
+  --color-ink-muted: #6b6378;
+  --color-line: #dcd0e8;
+  --font-sans: var(--font-geist-sans);
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}

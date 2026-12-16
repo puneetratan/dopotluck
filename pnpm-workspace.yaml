@@ -1,0 +1,15 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+  - supabase
+
+# Expo and React Native expect a flat node_modules layout.
+nodeLinker: hoisted
+
+# Packages allowed to run install scripts (pnpm blocks them by default).
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+  esbuild: true
+  supabase: true

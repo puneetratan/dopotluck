@@ -1,0 +1,29 @@
+# Old-app data exports contain real user data: never commit
+data-export/
+*.export.json
+users.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# OS / editor
+.DS_Store
+
+# Build and tool output
+node_modules/
+.turbo/
+.next/
+.expo/
+dist/
+*.tsbuildinfo
+supabase/.temp/
+supabase/.branches/
