@@ -32,6 +32,10 @@ export async function submitRsvp(_prev: RsvpState, data: FormData): Promise<Rsvp
     adults: status === 'no' ? 0 : Number(data.get('adults') ?? 1),
     kids: status === 'no' ? 0 : Number(data.get('kids') ?? 0),
     dietaryNote: (data.get('dietaryNote') as string | null)?.trim() || undefined,
+    plusOneNames: data
+      .getAll('plusOne')
+      .map((v) => String(v).trim())
+      .filter(Boolean),
   });
   if (!rsvp.success) return { error: rsvp.error.issues[0]?.message ?? 'Check your answer.' };
 
@@ -44,6 +48,7 @@ export async function submitRsvp(_prev: RsvpState, data: FormData): Promise<Rsvp
       adults: rsvp.data.adults,
       kids: rsvp.data.kids,
       dietaryNote: rsvp.data.dietaryNote,
+      plusOneNames: rsvp.data.plusOneNames,
     });
     personal = res.token;
   } catch (err) {

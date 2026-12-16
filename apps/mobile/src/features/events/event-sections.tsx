@@ -30,17 +30,25 @@ export function RsvpCard({
   const [status, setStatus] = useState<'yes' | 'maybe' | 'no' | null>(null);
   const [adults, setAdults] = useState<number | null>(null);
   const [kids, setKids] = useState<number | null>(null);
+  const [plus, setPlus] = useState<string[] | null>(null);
 
   if (!invite.data) return null;
   const pick = status ?? current?.status ?? null;
   const a = adults ?? (current?.adults || 1);
   const k = kids ?? current?.kids ?? 0;
+  const names = plus ?? current?.plus_one_names ?? [];
   const open = editing || !current;
 
   function send() {
     if (!pick || !invite.data) return;
     save.mutate(
-      { inviteId: invite.data.id, status: pick, adults: a, kids: k },
+      {
+        inviteId: invite.data.id,
+        status: pick,
+        adults: a,
+        kids: k,
+        plusOneNames: names.slice(0, a - 1),
+      },
       { onSuccess: () => setEditing(false) },
     );
   }
@@ -97,6 +105,24 @@ export function RsvpCard({
               onChange={setAdults}
             />
           </View>
+          {allowPlusOnes && a > 1
+            ? Array.from({ length: Math.min(a - 1, 10) }, (_, i) => (
+                <TextInput
+                  key={i}
+                  style={fieldStyles.input}
+                  value={names[i] ?? ''}
+                  onChangeText={(t) => {
+                    const next = [...names];
+                    next[i] = t;
+                    setPlus(next);
+                  }}
+                  placeholder={`Name of your +${i + 1} (optional)`}
+                  placeholderTextColor={colors.inkMuted}
+                  accessibilityLabel={`Name of guest ${i + 1} you’re bringing`}
+                  maxLength={60}
+                />
+              ))
+            : null}
           <View style={styles.row}>
             <Text style={[type.body, { flex: 1 }]}>Kids</Text>
             <Stepper label="kids" value={k} min={0} max={20} onChange={setKids} />

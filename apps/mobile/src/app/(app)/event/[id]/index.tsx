@@ -397,7 +397,12 @@ function Guests({ eventId }: { eventId: string }) {
                 <Text style={type.body} numberOfLines={1}>
                   {i.name ?? i.phone ?? i.email ?? 'Guest'}
                 </Text>
-                <Text style={type.muted}>Invited {VIA_LABEL[i.channel ?? ''] ?? ''}</Text>
+                <Text style={type.muted}>
+                  Invited {VIA_LABEL[i.channel ?? ''] ?? ''}
+                  {i.rsvp?.plus_one_names?.length
+                    ? ` · with ${i.rsvp.plus_one_names.join(', ')}`
+                    : ''}
+                </Text>
               </View>
               <Text style={[styles.rsvp, i.rsvp?.status === 'yes' && { color: colors.success }]}>
                 {i.rsvp ? RSVP_LABEL[i.rsvp.status] : 'No reply'}

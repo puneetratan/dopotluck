@@ -54,6 +54,7 @@ export async function sendGuestRsvp(input: {
   adults: number;
   kids: number;
   dietaryNote?: string;
+  plusOneNames?: string[];
 }): Promise<{ token: string }> {
   const { data, error } = await db().rpc('guest_rsvp', {
     p_token: input.token,
@@ -62,6 +63,7 @@ export async function sendGuestRsvp(input: {
     p_adults: input.adults,
     p_kids: input.kids,
     p_dietary_note: input.dietaryNote ?? null,
+    p_plus_one_names: input.plusOneNames ?? [],
   });
   if (error) throw new Error(error.message);
   return data as { token: string };

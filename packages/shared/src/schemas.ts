@@ -31,6 +31,8 @@ export const partyOptions = z.object({
   showGuestList: z.boolean().default(true),
   byob: z.boolean().optional(),
   countdown: z.boolean().optional(),
+  /** Nudge guests with no dish ~3 days before if slots are open (default on). */
+  autoNudge: z.boolean().optional(),
 });
 export type PartyOptions = z.infer<typeof partyOptions>;
 

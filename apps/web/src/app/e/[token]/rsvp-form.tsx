@@ -86,6 +86,21 @@ export function RsvpForm({ token, needsName, allowPlusOnes, current, name }: Pro
             </span>
             <Counter label="Adults" value={adults} min={1} onChange={setAdults} />
           </div>
+          {allowPlusOnes && adults > 1 ? (
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-semibold">Who are you bringing? (optional)</span>
+              {Array.from({ length: Math.min(adults - 1, 10) }, (_, i) => (
+                <input
+                  key={i}
+                  name="plusOne"
+                  maxLength={60}
+                  aria-label={`Name of your +${i + 1}`}
+                  placeholder={`Name of your +${i + 1}`}
+                  className="rounded-xl border border-line bg-white px-4 py-3"
+                />
+              ))}
+            </div>
+          ) : null}
           <div className="flex items-center justify-between gap-4">
             <span className="font-semibold">Kids</span>
             <Counter label="Kids" value={kids} min={0} onChange={setKids} />

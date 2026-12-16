@@ -396,6 +396,7 @@ export type MyInvite = {
     adults: number;
     kids: number;
     dietary_note: string | null;
+    plus_one_names: string[];
   } | null;
 };
 
@@ -407,7 +408,7 @@ export function useMyInvite(eventId: string, userId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('invites')
-        .select('id, rsvp:rsvps (status, adults, kids, dietary_note)')
+        .select('id, rsvp:rsvps (status, adults, kids, dietary_note, plus_one_names)')
         .eq('event_id', eventId)
         .eq('user_id', userId!)
         .is('removed_at', null)
@@ -427,6 +428,7 @@ export function useSaveRsvp(eventId: string) {
       adults: number;
       kids: number;
       dietaryNote?: string | null;
+      plusOneNames?: string[];
     }) => {
       const { error } = await supabase.from('rsvps').upsert(
         {
@@ -435,6 +437,13 @@ export function useSaveRsvp(eventId: string) {
           adults: r.status === 'no' ? 0 : r.adults,
           kids: r.status === 'no' ? 0 : r.kids,
           dietary_note: r.dietaryNote ?? null,
+          plus_one_names:
+            r.status === 'no'
+              ? []
+              : (r.plusOneNames ?? [])
+                  .map((n) => n.trim())
+                  .filter(Boolean)
+                  .slice(0, 10),
           via: 'app',
         },
         { onConflict: 'invite_id' },

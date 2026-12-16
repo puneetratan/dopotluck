@@ -1,5 +1,5 @@
 import { formatEventWhen } from '@dopotluck/shared';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -10,7 +10,7 @@ import { useInvites, useShareLink, type Invite } from '@/features/invites/api';
 import { sendByEmail, sendByText } from '@/features/invites/send';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/ui/button';
-import { Section, TextField } from '@/ui/fields';
+import { Section, TextField, ToggleRow } from '@/ui/fields';
 import { colors, radius, space, type } from '@/ui/theme';
 
 type Audience = 'going_no_dish' | 'no_reply' | 'all';
@@ -24,6 +24,17 @@ export default function NudgeScreen() {
   const [audience, setAudience] = useState<Audience>('going_no_dish');
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const qc = useQueryClient();
+  const autoNudge = useMutation({
+    mutationFn: async (on: boolean) => {
+      const { error } = await supabase
+        .from('events')
+        .update({ party_options: { ...event.data!.party_options, auto_nudge: on } })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['events', id] }),
+  });
 
   const nudge = useMutation({
     mutationFn: async ({ people, text }: { people: Invite[]; text: string }) => {
@@ -157,6 +168,12 @@ export default function NudgeScreen() {
             Guests with the app get a notification. Others get a text or email from your phone, with
             the invite link.
           </Text>
+          <ToggleRow
+            label="Send automatically 3 days before if slots are still open"
+            hint="To guests with the app who are going and not bringing anything yet"
+            value={e.party_options.auto_nudge !== false}
+            onValueChange={(on) => autoNudge.mutate(on)}
+          />
         </Section>
 
         {done ? <Text style={styles.done}>{done}</Text> : null}

@@ -32,7 +32,7 @@ export type Invite = {
   email: string | null;
   channel: InviteChannel | null;
   created_at: string;
-  rsvp: { status: RsvpStatus; adults: number; kids: number } | null;
+  rsvp: { status: RsvpStatus; adults: number; kids: number; plus_one_names: string[] } | null;
 };
 
 /** People invited to the event (not the share link itself), with their RSVP. */
@@ -43,7 +43,7 @@ export function useInvites(eventId: string) {
       const { data, error } = await supabase
         .from('invites')
         .select(
-          'id, user_id, name, phone, email, channel, created_at, rsvp:rsvps (status, adults, kids)',
+          'id, user_id, name, phone, email, channel, created_at, rsvp:rsvps (status, adults, kids, plus_one_names)',
         )
         .eq('event_id', eventId)
         .is('removed_at', null)

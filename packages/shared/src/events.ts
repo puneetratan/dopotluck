@@ -8,6 +8,7 @@ export type PartyOptionsRow = {
   show_guest_list?: boolean;
   byob?: boolean;
   countdown?: boolean;
+  auto_nudge?: boolean;
 };
 
 export function partyOptionsToRow(o: PartyOptions): PartyOptionsRow {
@@ -19,6 +20,7 @@ export function partyOptionsToRow(o: PartyOptions): PartyOptionsRow {
   if (o.giftNote) row.gift_note = o.giftNote;
   if (o.byob !== undefined) row.byob = o.byob;
   if (o.countdown !== undefined) row.countdown = o.countdown;
+  if (o.autoNudge !== undefined) row.auto_nudge = o.autoNudge;
   return row;
 }
 
@@ -31,6 +33,7 @@ export function partyOptionsFromRow(row: PartyOptionsRow | null | undefined): Pa
     ...(r.gift_note ? { giftNote: r.gift_note } : {}),
     ...(r.byob !== undefined ? { byob: r.byob } : {}),
     ...(r.countdown !== undefined ? { countdown: r.countdown } : {}),
+    ...(r.auto_nudge !== undefined ? { autoNudge: r.auto_nudge } : {}),
   };
 }
 

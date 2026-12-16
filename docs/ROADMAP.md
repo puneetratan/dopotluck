@@ -22,14 +22,15 @@ An app for hosting **potlucks** (guests bring dishes) and **parties** (host prov
 - Guests on the web: themed invite page, RSVP (name, headcount, dietary needs), address after Going,
   add to calendar, Open in Maps, menu with "get the app", link preview image.
 - Notifications: in-app list with filters and mark-all-read, live unread badge, push (Expo) with per-type switches,
-  day-before reminders, nudges.
+  day-before reminders, nudges (manual, and automatic 3 days before while slots are open; hosts can turn it off).
+- +1 names on RSVPs (app and web).
 - Profile: name, dietary needs, push switches, report a problem, sign out, delete account.
 - Address suggestions (Google Places, needs a key).
 
 **Not built yet (still v1):**
 - **Migration from the old app** (`tools/migrate`) and the "welcome back" message: needs the Firebase Auth export.
 - Email sent **from dopotluck** (web guests' updates and reminders; email invites from the server): needs an email service.
-- +1 names on RSVPs, guest limit with waitlist, automatic nudge 3 days before, "repeat monthly" in Host again.
+- Guest limit with waitlist, "repeat monthly" in Host again.
 - Block people; language and time zone settings; translations (i18n).
 - Crash reporting (Sentry), product analytics, rate limiting on the RSVP website.
 
