@@ -20,3 +20,21 @@ describe('invites', () => {
     );
   });
 });
+
+describe('buildIcs', () => {
+  it('writes a UTC event with escaped text and a default 3-hour length', async () => {
+    const { buildIcs } = await import('./invites');
+    const ics = buildIcs({
+      uid: 'abc',
+      title: 'Potluck; with friends, yay',
+      startsAt: '2026-12-19T23:30:00Z',
+      location: '12 Maple Ave, Apt 4B',
+      url: 'https://dopotluck.com/e/abc',
+    });
+    expect(ics).toContain('DTSTART:20261219T233000Z');
+    expect(ics).toContain('DTEND:20261220T023000Z');
+    expect(ics).toContain('SUMMARY:Potluck\\; with friends\\, yay');
+    expect(ics).toContain('LOCATION:12 Maple Ave\\, Apt 4B');
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  });
+});

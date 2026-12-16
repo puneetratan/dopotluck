@@ -3,6 +3,10 @@ export const brand = {
   name: 'dopotluck',
   tagline: 'Food · Friends · Fun',
   domain: 'dopotluck.com',
+  // Same store listings as the old app (bundle ID com.dopotluck.potluck).
+  // TODO: replace the App Store search link with the app's direct URL (needs its numeric ID).
+  appStoreUrl: 'https://apps.apple.com/us/search?term=dopotluck',
+  playStoreUrl: 'https://play.google.com/store/apps/details?id=com.dopotluck.potluck',
   colors: {
     primary: '#5A3E9A', // purple: buttons, links, headers
     primaryDark: '#432C78',

@@ -53,6 +53,19 @@ export async function as<T = Record<string, unknown>>(
   });
 }
 
+/** Runs SQL as the RSVP website's server (service role, bypasses row-level security). */
+export async function asService<T = Record<string, unknown>>(
+  db: PGlite,
+  sql: string,
+  params: unknown[] = [],
+): Promise<T[]> {
+  return db.transaction(async (tx: Transaction) => {
+    await tx.exec(`set local role service_role`);
+    const res = await tx.query<T>(sql, params);
+    return res.rows;
+  });
+}
+
 export const ids = {
   host: '00000000-0000-4000-8000-000000000001',
   guestA: '00000000-0000-4000-8000-00000000000a',

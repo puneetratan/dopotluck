@@ -1,0 +1,68 @@
+import 'server-only';
+
+import type { RsvpStatus, ThemeTokens } from '@dopotluck/shared';
+import { createClient } from '@supabase/supabase-js';
+
+/**
+ * Talks to the database as the website's server. The secret key never reaches
+ * the browser (server-only), and these functions only ever touch the one invite
+ * behind the token in the URL.
+ */
+function db() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key)
+    throw new Error('SUPABASE_URL and SUPABASE_SECRET_KEY must be set (see .env.example)');
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+export type GuestEvent = {
+  event: {
+    title: string;
+    type: 'potluck' | 'party';
+    status: 'published' | 'cancelled';
+    description: string | null;
+    starts_at: string;
+    ends_at: string | null;
+    timezone: string;
+    location_name: string | null;
+    address: string | null;
+    address_hidden: boolean;
+    party_options: { dress_code?: string; allow_plus_ones?: boolean; gift_note?: string };
+    theme: ThemeTokens | null;
+    host_name: string | null;
+  };
+  invite: {
+    is_share_link: boolean;
+    name: string | null;
+    rsvp: { status: RsvpStatus; adults: number; kids: number; dietary_note: string | null } | null;
+  };
+  menu: { category: string; items: { name: string | null; who: string | null; open: boolean }[] }[];
+  going: number;
+};
+
+export async function getGuestEvent(token: string): Promise<GuestEvent | null> {
+  const { data, error } = await db().rpc('guest_event', { p_token: token });
+  if (error) throw new Error(error.message);
+  return (data as GuestEvent | null) ?? null;
+}
+
+export async function sendGuestRsvp(input: {
+  token: string;
+  name?: string;
+  status: RsvpStatus;
+  adults: number;
+  kids: number;
+  dietaryNote?: string;
+}): Promise<{ token: string }> {
+  const { data, error } = await db().rpc('guest_rsvp', {
+    p_token: input.token,
+    p_name: input.name ?? null,
+    p_status: input.status,
+    p_adults: input.adults,
+    p_kids: input.kids,
+    p_dietary_note: input.dietaryNote ?? null,
+  });
+  if (error) throw new Error(error.message);
+  return data as { token: string };
+}
