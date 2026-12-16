@@ -49,9 +49,13 @@ beforeAll(async () => {
       [user],
     );
   }
-  // Asha is already bringing something.
+  // Asha is already bringing something savory. (Pick by category: every slot is created in
+  // the same instant, so ordering by created_at picks one at random.)
   const slot = (
-    await db.query<{ id: string }>(`select id from menu_items order by created_at, id limit 1`)
+    await db.query<{ id: string }>(
+      `select i.id from menu_items i join menu_categories c on c.id = i.category_id
+       where c.name = 'Savory' limit 1`,
+    )
   ).rows[0]!;
   await as(db, ids.guestA, `select claim_slot($1, 'Quiche')`, [slot.id]);
 });

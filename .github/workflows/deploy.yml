@@ -1,0 +1,91 @@
+name: Deploy
+
+# Every push to main: run the checks, then update the database, the website and the
+# testers' app (over the air, on the preview channel). Each deploy step switches on by
+# itself once its repository variable is set, so this is safe to merge before the
+# cloud accounts exist. See docs/RELEASING.md.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  database:
+    needs: checks
+    if: vars.SUPABASE_PROJECT_REF != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Apply new migrations
+        working-directory: supabase
+        run: |
+          supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
+          supabase db push
+      - name: Deploy the push function
+        working-directory: supabase
+        run: supabase functions deploy push --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
+
+  website:
+    # After the database, so the site never calls a function that isn't there yet.
+    needs: [checks, database]
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.database.result != 'failure' && vars.VERCEL_PROJECT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - run: npx vercel@latest build --prod --token="$VERCEL_TOKEN"
+      - run: npx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+  app-preview:
+    # Testers with a preview build get the new JavaScript straight away. Store users
+    # only get changes through a release (release.yml) or a hotfix (ota.yml).
+    needs: [checks, database]
+    if: ${{ !cancelled() && needs.checks.result == 'success' && needs.database.result != 'failure' && vars.EAS_PROJECT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      - name: Publish an update to the preview channel
+        working-directory: apps/mobile
+        run: >
+          eas update --channel preview --environment preview --non-interactive
+          --message "$(git log -1 --pretty=%s)"

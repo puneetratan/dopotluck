@@ -1,0 +1,63 @@
+name: App builds
+
+# Started by hand from the Actions tab:
+#   - "preview build": an installable test build for your own phones (internal
+#     distribution, no store). Use it after adding a native library or changing app
+#     settings, since those can't go over the air.
+#   - "hotfix": send the current main's JavaScript to store users over the air,
+#     without a store review. It only reaches builds with the same native code.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [preview build, hotfix]
+      platform:
+        description: Platform (preview build only)
+        type: choice
+        default: all
+        options: [all, ios, android]
+      message:
+        description: What changed (hotfix only)
+        type: string
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  run:
+    needs: checks
+    if: vars.EAS_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A hotfix reaches every user, so it waits for the same approval as a release.
+    environment: ${{ inputs.action == 'hotfix' && 'store' || 'preview' }}
+    env:
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      - name: Preview build
+        if: inputs.action == 'preview build'
+        working-directory: apps/mobile
+        # Queued on EAS; the install link appears on expo.dev when it's done.
+        run: eas build --platform "${{ inputs.platform }}" --profile preview --non-interactive --no-wait
+      - name: Hotfix over the air
+        if: inputs.action == 'hotfix'
+        working-directory: apps/mobile
+        env:
+          MESSAGE: ${{ inputs.message }}
+        run: >
+          eas update --channel production --environment production --non-interactive
+          --message "${MESSAGE:-$(git log -1 --pretty=%s)}"

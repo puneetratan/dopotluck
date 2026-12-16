@@ -1,12 +1,13 @@
 name: CI
 
+# Runs on every pull request. Pushes to main and release tags run it too, as the first
+# step of deploy.yml and release.yml, so nothing ships unless these checks pass.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

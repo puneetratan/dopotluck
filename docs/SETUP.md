@@ -54,7 +54,7 @@ gracefully (for example, the Google button says sign-in isn't switched on yet).
 | SMS provider (Twilio Verify or MessageBird) | phone sign-in in production | Supabase dashboard → Auth → Phone. Never in git |
 | **Apple:** Sign in with Apple enabled for `com.dopotluck.potluck` | Apple sign-in | Supabase → Auth → Apple → client IDs `com.dopotluck.potluck` (add `host.exp.Exponent` to test in Expo Go). Native sign-in needs no secret |
 | **Google:** OAuth client (type "Web") | Google sign-in | Google Cloud → Credentials; redirect URI `https://<project>.supabase.co/auth/v1/callback`; client ID + secret into Supabase → Auth → Google. Add `dopotluck://**` to Auth → URL configuration |
-| **EAS project** (`npx eas-cli init`) | push notifications | Set `EAS_PROJECT_ID` for builds (app.config.ts reads it). Push needs a real device |
+| **EAS project** (`npx eas-cli init`) | push notifications, store builds, over-the-air updates | See [RELEASING.md](RELEASING.md) for every key the pipeline needs. Push needs a real device |
 | **Push schedule** | sending pushes every minute | Run once in the SQL editor (below) |
 | **Google Places API (New) key** | address suggestions | `EXPO_PUBLIC_GOOGLE_PLACES_KEY`; restrict the key to the app's bundle IDs |
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | the RSVP website | Vercel environment variables (server only, never `NEXT_PUBLIC_`) |

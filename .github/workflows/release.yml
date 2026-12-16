@@ -1,0 +1,77 @@
+name: Release
+
+# Push a tag like v3.0.0 (matching `version` in apps/mobile/app.config.ts) to ship a
+# store release:
+#   1. run all the checks
+#   2. wait for approval: the "store" environment lists who may approve
+#   3. EAS builds the signed iOS (.ipa) and Android (.aab) apps and sends them to
+#      TestFlight and the Play Console's internal testing track
+#   4. the two files are attached to a GitHub release for this tag
+# Sending a build to everyone (App Store review, Play production) is the last step and is
+# done in App Store Connect and the Play Console. See docs/RELEASING.md.
+on:
+  push:
+    tags: ['v*.*.*']
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  build-and-submit:
+    needs: checks
+    if: vars.EAS_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    # An iOS store build takes 15 to 30 minutes on EAS.
+    timeout-minutes: 120
+    environment: store
+    env:
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag must match the app version
+        run: |
+          version=$(sed -nE "s/^  version: '([0-9.]+)',$/\1/p" apps/mobile/app.config.ts)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match version $version in apps/mobile/app.config.ts"
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      - name: Build both apps and send them to the stores' testers
+        working-directory: apps/mobile
+        run: >
+          eas build --platform all --profile production --auto-submit
+          --non-interactive --wait --json
+          --message "$TAG" > "$RUNNER_TEMP/builds.json"
+      - name: Attach the store files to a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/files"
+          jq -r '.[] | [.platform, .artifacts.buildUrl] | @tsv' "$RUNNER_TEMP/builds.json" |
+            while IFS=$'\t' read -r platform url; do
+              case "$platform" in
+                IOS) file="dopotluck-$TAG.ipa" ;;
+                ANDROID) file="dopotluck-$TAG.aab" ;;
+                *) continue ;;
+              esac
+              curl -fsSL -o "$RUNNER_TEMP/files/$file" "$url"
+            done
+          gh release create "$TAG" "$RUNNER_TEMP"/files/* --generate-notes --title "dopotluck $TAG"

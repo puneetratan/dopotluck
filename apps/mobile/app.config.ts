@@ -8,6 +8,10 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const IS_DEV = process.env.APP_VARIANT === 'development';
 const BUNDLE_ID = IS_DEV ? 'com.dopotluck.potluck.dev' : 'com.dopotluck.potluck';
 
+// Set once `npx eas-cli init` has made the EAS project (see docs/RELEASING.md). Push
+// notifications and over-the-air updates stay off until then.
+const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: IS_DEV ? 'dopotluck (dev)' : 'dopotluck',
@@ -67,9 +71,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
   ],
   extra: {
-    // Push notifications need an EAS project: `npx eas-cli init`, then set EAS_PROJECT_ID.
-    eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined,
+    eas: EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : undefined,
   },
+  // An over-the-air update only reaches builds with the same native code: the fingerprint
+  // changes whenever a native library or native setting changes.
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: EAS_PROJECT_ID ? { url: `https://u.expo.dev/${EAS_PROJECT_ID}` } : { enabled: false },
   experiments: {
     typedRoutes: true,
     reactCompiler: true,

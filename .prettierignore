@@ -10,3 +10,7 @@ supabase/config.jsonc
 **/README.md
 apps/web/next-env.d.ts
 .turbo
+
+# Generated native projects (expo prebuild / run:ios / run:android)
+apps/mobile/ios
+apps/mobile/android
