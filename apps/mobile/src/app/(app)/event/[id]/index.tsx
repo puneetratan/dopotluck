@@ -4,6 +4,7 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +16,8 @@ import {
 import {
   useEvent,
   useEventAddress,
+  useAssignments,
+  useEventLive,
   useMenuActions,
   usePeople,
   useThemeTokens,
@@ -42,6 +45,7 @@ export default function EventScreen() {
   const address = useEventAddress(id);
   const tokens = useThemeTokens(event.data?.theme_id);
   const people = usePeople([event.data?.host_id]);
+  useEventLive(id);
   const [openedAt] = useState(() => Date.now());
 
   if (event.isPending)
@@ -166,7 +170,9 @@ function Menu({
   readOnly: boolean;
 }) {
   const { addSlot, addCategory, removeItem } = useMenuActions(e.id, me);
+  const { assign, respond } = useAssignments(e.id);
   const [newCategory, setNewCategory] = useState('');
+  const [assigning, setAssigning] = useState<MenuItem | null>(null);
 
   const items = (catId: string) => e.menu_items.filter((m) => m.category_id === catId);
   const isMine = (m: MenuItem) =>
@@ -194,7 +200,8 @@ function Menu({
     addCategory.mutate({ name, sort }, { onSuccess: () => setNewCategory('') });
   };
 
-  const mutationError = addSlot.error ?? addCategory.error ?? removeItem.error;
+  const mutationError =
+    addSlot.error ?? addCategory.error ?? removeItem.error ?? respond.error ?? assign.error;
 
   return (
     <Section
@@ -244,12 +251,19 @@ function Menu({
                     {open ? 'Open slot' : (m.name ?? 'Claimed')}
                   </Text>
                   <Text style={type.muted} numberOfLines={2}>
-                    {open ? 'Nobody yet' : [mine ? 'You' : who(m), ...tags].join(' · ')}
+                    {open
+                      ? 'Nobody yet'
+                      : m.assignment_state === 'pending'
+                        ? `Asked ${mine && !isHost ? 'you' : who(m)} · waiting for a reply`
+                        : [mine ? 'You' : who(m), ...tags].join(' · ')}
                   </Text>
                 </View>
                 {readOnly ? null : open ? (
                   <View style={styles.dishActions}>
                     <SmallButton label="I’ll bring" onPress={() => openDish({ itemId: m.id })} />
+                    {isHost ? (
+                      <SmallButton label="Assign" outline onPress={() => setAssigning(m)} />
+                    ) : null}
                     {isHost ? (
                       <Pressable
                         accessibilityRole="button"
@@ -260,6 +274,18 @@ function Menu({
                         <Text style={styles.remove}>✕</Text>
                       </Pressable>
                     ) : null}
+                  </View>
+                ) : m.assignment_state === 'pending' && mine && !isHost ? (
+                  <View style={styles.dishActions}>
+                    <SmallButton
+                      label="Accept"
+                      onPress={() => respond.mutate({ itemId: m.id, accept: true })}
+                    />
+                    <SmallButton
+                      label="Can’t"
+                      outline
+                      onPress={() => respond.mutate({ itemId: m.id, accept: false })}
+                    />
                   </View>
                 ) : mine ? (
                   <SmallButton label="Edit" outline onPress={() => openDish({ itemId: m.id })} />
@@ -306,6 +332,20 @@ function Menu({
         </View>
       ) : null}
       {mutationError ? <Text style={styles.error}>{mutationError.message}</Text> : null}
+      {assigning ? (
+        <AssignDialog
+          eventId={e.id}
+          category={e.menu_categories.find((c) => c.id === assigning.category_id)?.name ?? 'dish'}
+          busy={assign.isPending}
+          onClose={() => setAssigning(null)}
+          onAssign={(inviteId, dish) =>
+            assign.mutate(
+              { itemId: assigning.id, inviteId, dish },
+              { onSuccess: () => setAssigning(null) },
+            )
+          }
+        />
+      ) : null}
     </Section>
   );
 }
@@ -427,7 +467,95 @@ const styles = StyleSheet.create({
   addRow: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
   tally: { color: colors.inkMuted, fontWeight: '600' },
   hostActions: { flexDirection: 'row', gap: space.sm },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(30,24,40,0.45)',
+    justifyContent: 'center',
+    padding: space.lg,
+  },
+  dialog: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.md,
+  },
+  pickRow: {
+    padding: space.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: space.xs,
+  },
+  pickRowOn: { borderColor: colors.primary, backgroundColor: '#F1ECF8' },
   guest: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   rsvp: { fontSize: 13, fontWeight: '700', color: colors.inkMuted },
   error: { color: colors.danger, padding: space.xs },
 });
+
+/** Host picks a guest (and optionally the dish) for an open slot. */
+function AssignDialog({
+  eventId,
+  category,
+  busy,
+  onClose,
+  onAssign,
+}: {
+  eventId: string;
+  category: string;
+  busy: boolean;
+  onClose: () => void;
+  onAssign: (inviteId: string, dish: string) => void;
+}) {
+  const invites = useInvites(eventId);
+  const [pick, setPick] = useState<string | null>(null);
+  const [dish, setDish] = useState('');
+  const guests = (invites.data ?? []).filter((i) => i.rsvp?.status !== 'no');
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <View style={styles.dialog}>
+          <Text style={type.heading}>Who should bring this {category.toLowerCase()}?</Text>
+          {guests.length === 0 ? (
+            <Text style={type.muted}>
+              Invite guests first, then you can ask someone to bring a dish.
+            </Text>
+          ) : (
+            <ScrollView style={{ maxHeight: 260 }}>
+              {guests.map((g) => (
+                <Pressable
+                  key={g.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: pick === g.id }}
+                  onPress={() => setPick(g.id)}
+                  style={[styles.pickRow, pick === g.id && styles.pickRowOn]}
+                >
+                  <Text style={type.body}>{g.name ?? g.phone ?? g.email ?? 'Guest'}</Text>
+                  <Text style={type.muted}>
+                    {g.rsvp ? RSVP_LABEL[g.rsvp.status] : 'No reply yet'}
+                    {g.user_id ? '' : ' · gets no notification (no app)'}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
+          <TextInput
+            style={fieldStyles.input}
+            value={dish}
+            onChangeText={setDish}
+            placeholder="Dish (optional), e.g. Samosas"
+            placeholderTextColor={colors.inkMuted}
+            accessibilityLabel="Dish to ask for"
+            maxLength={80}
+          />
+          <Button
+            title="Ask them"
+            disabled={!pick}
+            loading={busy}
+            onPress={() => pick && onAssign(pick, dish)}
+          />
+          <Button title="Cancel" variant="outline" onPress={onClose} />
+        </View>
+      </View>
+    </Modal>
+  );
+}

@@ -29,19 +29,28 @@ export function describe(n: AppNotification): {
     case 'dish_claimed':
       return {
         who: name,
-        text: d.changed
-          ? `changed their dish to ${str(d.dish)}`
-          : `will bring ${str(d.dish)}${d.category ? ` (${str(d.category)})` : ''}`,
+        text: d.accepted
+          ? `said yes to bringing ${str(d.dish)}`
+          : d.changed
+            ? `changed their dish to ${str(d.dish)}`
+            : `will bring ${str(d.dish)}${d.category ? ` (${str(d.category)})` : ''}`,
         kind: 'Dishes',
         tone: 'info',
       };
     case 'dish_assigned':
-      return {
-        who: str(d.host_name) || 'The host',
-        text: `asked you to bring ${str(d.dish)}`,
-        kind: 'Dishes',
-        tone: 'info',
-      };
+      return d.declined
+        ? {
+            who: name,
+            text: `can’t bring ${str(d.dish) || 'the dish you asked for'}`,
+            kind: 'Dishes',
+            tone: 'bad',
+          }
+        : {
+            who: str(d.host_name) || 'The host',
+            text: `asked you to bring ${str(d.dish) || `something for ${str(d.category) || 'the menu'}`} to ${event}`,
+            kind: 'Dishes',
+            tone: 'info',
+          };
     case 'invited':
       return {
         who: str(d.host_name) || 'Someone',

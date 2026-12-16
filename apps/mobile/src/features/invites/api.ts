@@ -123,3 +123,16 @@ export function usePastFriends(eventId: string, hostId: string | undefined) {
     },
   });
 }
+
+/** New share link; the old one stops working (personal links are unaffected). */
+export function useResetShareLink(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('reset_share_link', { p_event_id: eventId });
+      if (error) throw error;
+      return inviteUrl(siteUrl, data as string);
+    },
+    onSuccess: (url) => qc.setQueryData(inviteKeys.shareLink(eventId), url),
+  });
+}

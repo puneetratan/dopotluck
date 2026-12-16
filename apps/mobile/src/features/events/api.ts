@@ -13,6 +13,7 @@ import {
   type ThemeTokens,
 } from '@dopotluck/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { supabase } from '@/lib/supabase';
 
@@ -134,6 +135,8 @@ export type MenuItem = {
   provider: 'guest' | 'host' | 'vendor';
   created_by: string | null;
   claimed_by: string | null;
+  assigned_by: string | null;
+  assignment_state: 'pending' | 'accepted' | 'declined' | null;
   created_at: string;
   claimer: { name: string | null; user_id: string | null } | null;
 };
@@ -159,7 +162,8 @@ export function useEvent(id: string) {
            template_id, address_visibility, allow_guest_dishes, party_options,
            menu_categories (id, name, slot_count, sort),
            menu_items (id, category_id, name, description, serves, diet_tags, allergens, provider,
-                       created_by, claimed_by, created_at, claimer:invites!claimed_by (name, user_id))`,
+                       created_by, claimed_by, assigned_by, assignment_state, created_at,
+                       claimer:invites!claimed_by (name, user_id))`,
         )
         .eq('id', id)
         .single();
@@ -487,4 +491,58 @@ export function useDeleteEvent(eventId: string) {
       qc.invalidateQueries({ queryKey: ['events'] });
     },
   });
+}
+
+/** Keeps an open event screen current: menu claims, RSVPs and posts arrive live. */
+export function useEventLive(eventId: string) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const refresh = () => qc.invalidateQueries({ queryKey: ['events', eventId] });
+    const filter = `event_id=eq.${eventId}`;
+    const channel = supabase
+      .channel(`event:${eventId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'menu_items', filter },
+        refresh,
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'event_posts', filter },
+        refresh,
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rsvps' }, refresh)
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [eventId, qc]);
+}
+
+/** Host puts a guest down for an open slot; the guest accepts or declines. */
+export function useAssignments(eventId: string) {
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: ['events'] });
+  const assign = useMutation({
+    mutationFn: async (a: { itemId: string; inviteId: string; dish?: string }) => {
+      const { error } = await supabase.rpc('assign_slot', {
+        p_item_id: a.itemId,
+        p_invite_id: a.inviteId,
+        p_dish: a.dish?.trim() || null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+  });
+  const respond = useMutation({
+    mutationFn: async (r: { itemId: string; accept: boolean }) => {
+      const { error } = await supabase.rpc('respond_assignment', {
+        p_item_id: r.itemId,
+        p_accept: r.accept,
+      });
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+  });
+  return { assign, respond, eventId };
 }

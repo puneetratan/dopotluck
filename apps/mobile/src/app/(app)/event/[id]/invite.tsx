@@ -1,7 +1,15 @@
 import { inviteMessage } from '@dopotluck/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -10,6 +18,7 @@ import {
   useCreateInvites,
   useInvites,
   usePastFriends,
+  useResetShareLink,
   useShareLink,
   type NewInvite,
 } from '@/features/invites/api';
@@ -45,6 +54,7 @@ export default function InviteScreen() {
   const invites = useInvites(id);
   const friends = usePastFriends(id, me);
   const createInvites = useCreateInvites(id, me);
+  const resetLink = useResetShareLink(id);
   const [copied, setCopied] = useState(false);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
 
@@ -95,6 +105,27 @@ export default function InviteScreen() {
 
         <Section title="Share a link">
           <Text style={type.muted}>Anyone with this link can RSVP. No app needed.</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              Alert.alert(
+                'Reset the link?',
+                'The current link stops working. People who already replied keep their own links.',
+                [
+                  { text: 'Keep', style: 'cancel' },
+                  { text: 'Reset', style: 'destructive', onPress: () => resetLink.mutate() },
+                ],
+              )
+            }
+          >
+            <Text style={styles.linkText}>
+              {resetLink.isPending
+                ? 'Resetting…'
+                : resetLink.isSuccess
+                  ? 'New link ready'
+                  : 'Reset link'}
+            </Text>
+          </Pressable>
           <View style={styles.linkRow}>
             <Text style={styles.link} numberOfLines={1} selectable>
               {link.data.replace(/^https?:\/\//, '')}

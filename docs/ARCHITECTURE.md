@@ -191,6 +191,11 @@ flowchart LR
 
 ---
 
+> **As built (2026-12-16):** web guests go through two database functions, `guest_event` and
+> `guest_rsvp`, that only the website's server can call (with the secret key). They do the job the
+> `guest-invite` / `guest-rsvp` Edge Functions were planned for, and are covered by the database tests.
+> Notifications are written by database triggers; the `push` Edge Function sends them.
+
 ## 4. Security at a glance
 
 ```mermaid

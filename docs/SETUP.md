@@ -32,7 +32,7 @@ pnpm --filter @dopotluck/mobile start       # press i or a
 pnpm --filter @dopotluck/web dev            # http://localhost:3000
 ```
 
-**Signing in locally:** type `415 212 7777` (the +1 is added for US phones and simulators) and code `123456`. That number is set up in
+**Signing in locally:** tap **Continue with phone number**, type `415 212 7777` (the +1 is added for US phones and simulators) and code `123456`. That number is set up in
 `supabase/config.jsonc` as a test number, so no SMS is sent. Apple and Google buttons are disabled until
 step 4 is done.
 
@@ -45,16 +45,44 @@ step 4 is done.
 
 ## 4. Accounts and keys still needed (from you)
 
-| Item | Needed for | Notes |
+Everything below is built and waiting for the account or key. Until then the app falls back
+gracefully (for example, the Google button says sign-in isn't switched on yet).
+
+| Item | Turns on | Where it goes |
 |---|---|---|
-| Supabase project (free tier) | staging/production backend | Create `dopotluck-staging` first; then `supabase link` |
-| Apple Developer: Sign in with Apple key + Services ID | Apple sign-in | Same team as the existing app |
-| Google Cloud OAuth client IDs (iOS, Android, Web) | Google sign-in | |
-| SMS provider for phone codes (Twilio Verify or MessageBird) | phone sign-in in production | Set in the Supabase dashboard, never in git |
+| Supabase project (free tier, then Pro) | staging/production backend | Create `dopotluck-staging`, then `supabase link` and `supabase db push` |
+| SMS provider (Twilio Verify or MessageBird) | phone sign-in in production | Supabase dashboard → Auth → Phone. Never in git |
+| **Apple:** Sign in with Apple enabled for `com.dopotluck.potluck` | Apple sign-in | Supabase → Auth → Apple → client IDs `com.dopotluck.potluck` (add `host.exp.Exponent` to test in Expo Go). Native sign-in needs no secret |
+| **Google:** OAuth client (type "Web") | Google sign-in | Google Cloud → Credentials; redirect URI `https://<project>.supabase.co/auth/v1/callback`; client ID + secret into Supabase → Auth → Google. Add `dopotluck://**` to Auth → URL configuration |
+| **EAS project** (`npx eas-cli init`) | push notifications | Set `EAS_PROJECT_ID` for builds (app.config.ts reads it). Push needs a real device |
+| **Push schedule** | sending pushes every minute | Run once in the SQL editor (below) |
+| **Google Places API (New) key** | address suggestions | `EXPO_PUBLIC_GOOGLE_PLACES_KEY`; restrict the key to the app's bundle IDs |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | the RSVP website | Vercel environment variables (server only, never `NEXT_PUBLIC_`) |
+| `APPLE_TEAM_ID`, `ANDROID_CERT_SHA256` | dopotluck.com/e/… links opening the app | Vercel environment variables |
+| Email service (Resend or Postmark) | invites and updates emailed **from dopotluck** | Not built yet; today email invites open the host's own Mail app |
 | **Old Android upload key** (`dopotluck.jks`) and its passwords | shipping v3 as an update to the existing Play Store app | Upload to EAS credentials, do not commit. If lost, Play Console supports an upload-key reset |
 | App Store Connect access for `com.dopotluck.potluck` | shipping v3 as an update on iOS | EAS can manage certificates |
 | Old Android `versionCode` | v3's must be higher | Find it in Play Console |
+| App Store app ID | "App Store" button on the RSVP page | Replace the search link in `packages/shared/src/brand.ts` |
 | Firebase Auth export | user migration | `firebase auth:export users.json --format=JSON --project potluck-mobile-app` (keep out of git) |
+
+### Push schedule (once per Supabase project)
+Day-before reminders are queued hourly by the migrations (pg_cron). Sending pushes is the `push`
+Edge Function; deploy it with `supabase functions deploy push`, then run in the SQL editor:
+
+```sql
+select vault.create_secret('<service role key>', 'service_role_key');
+select cron.schedule('dopotluck-push', '* * * * *', $$
+  select net.http_post(
+    url := 'https://<project-ref>.supabase.co/functions/v1/push',
+    headers := jsonb_build_object('Authorization', 'Bearer ' ||
+      (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key'))
+  );
+$$);
+```
+
+Locally: `pnpm --filter @dopotluck/supabase exec supabase functions serve`, then
+`curl -X POST http://127.0.0.1:54321/functions/v1/push -H "Authorization: Bearer <service role key>"`.
 
 ### Same store listing as the old app
 `apps/mobile/app.config.ts` uses the old bundle ID **`com.dopotluck.potluck`**, so the new app ships as

@@ -4,7 +4,34 @@ React Native rewrite of dopotluck (the Ionic + Firebase app with about 4k users 
 An app for hosting **potlucks** (guests bring dishes) and **parties** (host provides, guests RSVP).
 
 - Clickable mockup: https://claude.ai/artifact/SFHNDD8ufP4StuBkgUoPHg
-- Status: **v1 scope agreed (2026-12-16)**. Next: confirm the backend, review the old Firebase data, write the data model, scaffold the project.
+- Status (2026-12-16): **v1 screens built** on branch `feature/v1-complete`; see *v1 build status* below for what is done and what is left.
+
+---
+
+## v1 build status (2026-12-16)
+
+**Built and tested** (database tests run every security rule; screens checked on the iOS simulator):
+- Sign in with phone (code), Apple and Google (Apple and Google need the provider keys, see SETUP.md). First-run name step.
+- Home: Hosting / Invited with status lines, past events with Host again, notification bell, profile.
+- Templates, create, preview (invite page and chat link), publish, edit, cancel with message, delete.
+- Menu: slots, "I'll bring", dish details (servings, diet tags, allergens), similar-dish warning, give a dish up,
+  host adds/removes slots and categories, **host assigns a dish to a guest** (accept / can't), live updates.
+- Inviting: share link (copy, WhatsApp, Messages, Email, share sheet), reset link, friends from past events,
+  phone contacts (texts and emails go from the host's phone), re-invite after Host again.
+- Guests in the app: invite links open the app (also after sign-in), RSVP with headcount, updates from the host.
+- Guests on the web: themed invite page, RSVP (name, headcount, dietary needs), address after Going,
+  add to calendar, Open in Maps, menu with "get the app", link preview image.
+- Notifications: in-app list with filters and mark-all-read, live unread badge, push (Expo) with per-type switches,
+  day-before reminders, nudges.
+- Profile: name, dietary needs, push switches, report a problem, sign out, delete account.
+- Address suggestions (Google Places, needs a key).
+
+**Not built yet (still v1):**
+- **Migration from the old app** (`tools/migrate`) and the "welcome back" message: needs the Firebase Auth export.
+- Email sent **from dopotluck** (web guests' updates and reminders; email invites from the server): needs an email service.
+- +1 names on RSVPs, guest limit with waitlist, automatic nudge 3 days before, "repeat monthly" in Host again.
+- Block people; language and time zone settings; translations (i18n).
+- Crash reporting (Sentry), product analytics, rate limiting on the RSVP website.
 
 ---
 
