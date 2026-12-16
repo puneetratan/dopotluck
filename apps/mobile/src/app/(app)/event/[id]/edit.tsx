@@ -1,0 +1,174 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import {
+  useCancelEvent,
+  useEvent,
+  useEventAddress,
+  useUpdateEvent,
+  type EventDetail,
+} from '@/features/events/api';
+import {
+  clearTouched,
+  draftFromEvent,
+  validateDraft,
+  type Draft,
+} from '@/features/events/draft-store';
+import { EventForm } from '@/features/events/event-form';
+import { useSession } from '@/providers/session';
+import { Button } from '@/ui/button';
+import { TextField } from '@/ui/fields';
+import { colors, radius, space, type } from '@/ui/theme';
+
+export default function EditEventScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const event = useEvent(id);
+  const address = useEventAddress(id);
+
+  if (event.isPending || address.isPending) {
+    return <ActivityIndicator style={{ marginTop: space.xl }} color={colors.primary} />;
+  }
+  if (event.error) return <Text style={styles.error}>{event.error.message}</Text>;
+  return <EditForm event={event.data} address={address.data ?? null} />;
+}
+
+function EditForm({ event: e, address }: { event: EventDetail; address: string | null }) {
+  const { session } = useSession();
+  const [draft, setDraft] = useState<Draft>(() => draftFromEvent(e, address));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelMessage, setCancelMessage] = useState('');
+  const update = useUpdateEvent(e.id);
+  const cancel = useCancelEvent(e.id, session?.user.id);
+
+  const original = new Date(e.starts_at);
+  const timeChanged = draft.start.getTime() !== original.getTime();
+  const timeNote = timeChanged
+    ? `Changed from ${original.toLocaleString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })}`
+    : undefined;
+
+  const set = (patch: Partial<Draft>) => {
+    setDraft((d) => ({ ...d, ...patch }));
+    setErrors((errs) => clearTouched(errs, patch));
+  };
+
+  function save() {
+    const r = validateDraft(draft, e.timezone);
+    if (!r.ok) return setErrors(r.errors);
+    update.mutate(r.event, { onSuccess: () => router.back() });
+  }
+
+  function cancelEvent() {
+    cancel.mutate(cancelMessage, {
+      onSuccess: () => {
+        setConfirmCancel(false);
+        router.back();
+      },
+    });
+  }
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['bottom']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={100}
+      >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <EventForm mode="edit" value={draft} onChange={set} errors={errors} timeNote={timeNote} />
+          <Button
+            title="Cancel this event"
+            variant="outline"
+            onPress={() => setConfirmCancel(true)}
+            style={styles.cancelButton}
+          />
+        </ScrollView>
+        <View style={styles.footer}>
+          {Object.keys(errors).length > 0 ? (
+            <Text style={styles.errorText}>Check the highlighted fields.</Text>
+          ) : null}
+          {update.error ? <Text style={styles.errorText}>{update.error.message}</Text> : null}
+          <Button title="Save changes" onPress={save} loading={update.isPending} />
+        </View>
+      </KeyboardAvoidingView>
+
+      <Modal
+        visible={confirmCancel}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmCancel(false)}
+      >
+        <View style={styles.backdrop}>
+          <View style={styles.dialog}>
+            <Text style={type.heading}>Cancel {e.title}?</Text>
+            <Text style={type.muted}>
+              Guests will see that it’s cancelled. Their RSVPs and dish claims are kept, so you can
+              host again later.
+            </Text>
+            <TextField
+              label="Message to guests (optional)"
+              value={cancelMessage}
+              onChangeText={setCancelMessage}
+              placeholder="So sorry, we’ll reschedule soon!"
+              multiline
+              maxLength={500}
+            />
+            {cancel.error ? <Text style={styles.errorText}>{cancel.error.message}</Text> : null}
+            <Button title="Keep event" onPress={() => setConfirmCancel(false)} />
+            <Button
+              title="Cancel event"
+              variant="outline"
+              onPress={cancelEvent}
+              loading={cancel.isPending}
+              style={styles.cancelButton}
+            />
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: space.md, gap: space.md, paddingBottom: space.xl },
+  cancelButton: { borderColor: colors.danger },
+  footer: {
+    padding: space.md,
+    gap: space.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(30,24,40,0.45)',
+    justifyContent: 'center',
+    padding: space.lg,
+  },
+  dialog: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.md,
+  },
+  error: { color: colors.danger, padding: space.md },
+  errorText: { color: colors.danger, textAlign: 'center' },
+});

@@ -1,6 +1,9 @@
 import {
   defaultThemeTokens,
   toCreateEventPayload,
+  toDishColumns,
+  toEventUpdate,
+  type DishInput,
   type EventInput,
   type EventStatus,
   type EventType,
@@ -124,10 +127,19 @@ export type MenuItem = {
   id: string;
   category_id: string | null;
   name: string | null;
+  description: string | null;
+  serves: number | null;
+  diet_tags: string[];
+  allergens: string[];
+  provider: 'guest' | 'host' | 'vendor';
+  created_by: string | null;
   claimed_by: string | null;
+  created_at: string;
+  claimer: { name: string | null; user_id: string | null } | null;
 };
 export type MenuCategory = { id: string; name: string; slot_count: number; sort: number };
 export type EventDetail = EventSummary & {
+  template_id: string | null;
   description: string | null;
   address_visibility: 'all' | 'going';
   allow_guest_dishes: boolean;
@@ -144,16 +156,39 @@ export function useEvent(id: string) {
         .from('events')
         .select(
           `id, host_id, type, status, title, description, starts_at, timezone, location_name, theme_id,
-           address_visibility, allow_guest_dishes, party_options,
+           template_id, address_visibility, allow_guest_dishes, party_options,
            menu_categories (id, name, slot_count, sort),
-           menu_items (id, category_id, name, claimed_by)`,
+           menu_items (id, category_id, name, description, serves, diet_tags, allergens, provider,
+                       created_by, claimed_by, created_at, claimer:invites!claimed_by (name, user_id))`,
         )
         .eq('id', id)
         .single();
       if (error) throw error;
-      const e = data as EventDetail;
+      // claimer is a single row (many-to-one), which the client's type inference sees as a list.
+      const e = data as unknown as EventDetail;
       e.menu_categories.sort((a, b) => a.sort - b.sort);
+      e.menu_items.sort((a, b) => a.created_at.localeCompare(b.created_at));
       return e;
+    },
+  });
+}
+
+/** Display names of people you share an event with (profile_cards view). */
+export function usePeople(ids: (string | null | undefined)[]) {
+  const wanted = [...new Set(ids.filter((x): x is string => !!x))].sort();
+  return useQuery({
+    queryKey: ['people', wanted],
+    enabled: wanted.length > 0,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profile_cards')
+        .select('id, display_name')
+        .in('id', wanted);
+      if (error) throw error;
+      return Object.fromEntries(
+        (data as { id: string; display_name: string }[]).map((p) => [p.id, p.display_name]),
+      );
     },
   });
 }
@@ -182,5 +217,170 @@ export function useCreateEvent() {
       return data as string;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.myEvents }),
+  });
+}
+
+export function useUpdateEvent(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: EventInput) => {
+      const { error } = await supabase.from('events').update(toEventUpdate(input)).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['events'] }),
+  });
+}
+
+/** Cancels the event; an optional message is posted as an update for guests. */
+export function useCancelEvent(id: string, userId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (message: string) => {
+      const { error } = await supabase.from('events').update({ status: 'cancelled' }).eq('id', id);
+      if (error) throw error;
+      if (message.trim()) {
+        const { error: postError } = await supabase
+          .from('event_posts')
+          .insert({ event_id: id, author_id: userId, body: message.trim() });
+        if (postError) throw postError;
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['events'] }),
+  });
+}
+
+/** Host menu changes: add an open slot, add a category, remove an open slot. */
+export function useMenuActions(eventId: string, userId: string | undefined) {
+  const qc = useQueryClient();
+  const refresh = () => qc.invalidateQueries({ queryKey: keys.event(eventId) });
+  const addSlot = useMutation({
+    mutationFn: async (categoryId: string) => {
+      const { error } = await supabase
+        .from('menu_items')
+        .insert({ event_id: eventId, category_id: categoryId, created_by: userId });
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+  });
+
+  const addCategory = useMutation({
+    mutationFn: async ({ name, sort }: { name: string; sort: number }) => {
+      const { data, error } = await supabase
+        .from('menu_categories')
+        .insert({ event_id: eventId, name: name.trim(), slot_count: 1, sort })
+        .select('id')
+        .single();
+      if (error) throw error;
+      const { error: slotError } = await supabase
+        .from('menu_items')
+        .insert({ event_id: eventId, category_id: data.id, created_by: userId });
+      if (slotError) throw slotError;
+    },
+    onSuccess: refresh,
+  });
+
+  const removeItem = useMutation({
+    mutationFn: async (itemId: string) => {
+      const { error } = await supabase.from('menu_items').delete().eq('id', itemId);
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+  });
+
+  return { addSlot, addCategory, removeItem };
+}
+
+/**
+ * Saves a dish. The host fills a slot directly; a guest claims an open slot with
+ * claim_slot (so two people can't take the same one), then adds the details.
+ */
+export function useSaveDish(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      itemId,
+      dish,
+      asHost,
+      claimFirst,
+    }: {
+      itemId: string;
+      dish: DishInput;
+      asHost: boolean;
+      claimFirst: boolean;
+    }) => {
+      if (claimFirst && !asHost) {
+        const { error } = await supabase.rpc('claim_slot', {
+          p_item_id: itemId,
+          p_name: dish.name,
+        });
+        if (error) throw error;
+      }
+      const columns = asHost
+        ? { ...toDishColumns(dish), provider: 'host' as const }
+        : toDishColumns(dish);
+      const { error } = await supabase.from('menu_items').update(columns).eq('id', itemId);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.event(eventId) }),
+  });
+}
+
+/** Gives a dish up: the slot goes back to open. */
+export function useReleaseDish(eventId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ itemId, asHost }: { itemId: string; asHost: boolean }) => {
+      const reset = {
+        name: null,
+        description: null,
+        serves: null,
+        diet_tags: [],
+        allergens: [],
+        claimed_by: null,
+        ...(asHost ? { provider: 'guest' as const } : {}),
+      };
+      const { error } = await supabase.from('menu_items').update(reset).eq('id', itemId);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.event(eventId) }),
+  });
+}
+
+/** Adds a new dish to a category (host: brings it; guest: needs the host to allow guest dishes). */
+export function useAddDish(eventId: string, userId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      categoryId,
+      dish,
+      asHost,
+    }: {
+      categoryId: string;
+      dish: DishInput;
+      asHost: boolean;
+    }) => {
+      let claimedBy: string | null = null;
+      if (!asHost) {
+        const { data, error } = await supabase
+          .from('invites')
+          .select('id')
+          .eq('event_id', eventId)
+          .eq('user_id', userId!)
+          .is('removed_at', null)
+          .single();
+        if (error) throw error;
+        claimedBy = data.id;
+      }
+      const { error } = await supabase.from('menu_items').insert({
+        event_id: eventId,
+        category_id: categoryId,
+        created_by: userId,
+        claimed_by: claimedBy,
+        provider: asHost ? 'host' : 'guest',
+        ...toDishColumns(dish),
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.event(eventId) }),
   });
 }

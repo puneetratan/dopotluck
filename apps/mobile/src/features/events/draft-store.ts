@@ -5,6 +5,7 @@ import {
   type EventInput,
   type EventType,
   type PartyOptions,
+  type PartyOptionsRow,
   type Template,
 } from '@dopotluck/shared';
 import { getCalendars } from 'expo-localization';
@@ -73,6 +74,7 @@ export function blankDraft(type: EventType = 'potluck', now = new Date()): Draft
 /** Validates the draft. Returns the event, or field errors keyed by field name. */
 export function validateDraft(
   d: Draft,
+  timezone: string = deviceTimeZone(),
 ): { ok: true; event: EventInput } | { ok: false; errors: Record<string, string> } {
   const r = eventInput.safeParse({
     type: d.type,
@@ -81,7 +83,7 @@ export function validateDraft(
     templateId: d.templateId,
     themeId: d.themeId,
     startsAt: d.start.toISOString(),
-    timezone: deviceTimeZone(),
+    timezone,
     locationName: d.locationName.trim() || undefined,
     address: d.address.trim() || undefined,
     addressVisibility: d.addressGoingOnly ? 'going' : 'all',
@@ -101,6 +103,44 @@ export function validateDraft(
     errors[key] ??= issue.message;
   }
   return { ok: false, errors };
+}
+
+/** Loads a published event into the form for editing. */
+export function draftFromEvent(
+  e: {
+    type: EventType;
+    template_id?: string | null;
+    theme_id: string | null;
+    title: string;
+    description: string | null;
+    starts_at: string;
+    location_name: string | null;
+    address_visibility: 'all' | 'going';
+    allow_guest_dishes: boolean;
+    party_options: PartyOptionsRow;
+  },
+  address: string | null,
+): Draft {
+  return {
+    type: e.type,
+    themeId: e.theme_id ?? undefined,
+    title: e.title,
+    description: e.description ?? '',
+    start: new Date(e.starts_at),
+    locationName: e.location_name ?? '',
+    address: address ?? '',
+    addressGoingOnly: e.address_visibility === 'going',
+    allowGuestDishes: e.allow_guest_dishes,
+    partyOptions: partyOptionsFromRow(e.party_options),
+    menu: [],
+  };
+}
+
+/** Drops errors for fields the user just changed. */
+export function clearTouched(errors: Record<string, string>, patch: Partial<Draft>) {
+  const touched = Object.keys(patch).map((k) => (k === 'start' ? 'startsAt' : k));
+  if (!touched.some((k) => errors[k])) return errors;
+  return Object.fromEntries(Object.entries(errors).filter(([k]) => !touched.includes(k)));
 }
 
 type DraftState = {

@@ -1,4 +1,4 @@
-import type { EventInput, PartyOptions } from './schemas';
+import type { DishInput, EventInput, PartyOptions } from './schemas';
 
 /** party_options as stored in Postgres (and in templates.party_options). */
 export type PartyOptionsRow = {
@@ -56,3 +56,50 @@ export function toCreateEventPayload(e: EventInput, status: 'draft' | 'published
   };
 }
 export type CreateEventPayload = ReturnType<typeof toCreateEventPayload>;
+
+/** Columns a host can change after publishing (events table update). */
+export function toEventUpdate(e: EventInput) {
+  return {
+    title: e.title,
+    description: e.description ?? null,
+    theme_id: e.themeId ?? null,
+    starts_at: e.startsAt,
+    ends_at: e.endsAt ?? null,
+    location_name: e.locationName ?? null,
+    address: e.address ?? null,
+    address_visibility: e.addressVisibility,
+    allow_guest_dishes: e.allowGuestDishes,
+    party_options: partyOptionsToRow(e.partyOptions),
+  };
+}
+
+/** Columns for a dish (menu_items update or insert). */
+export function toDishColumns(d: DishInput) {
+  return {
+    name: d.name,
+    description: d.description ?? null,
+    serves: d.serves ?? null,
+    diet_tags: d.dietTags,
+    allergens: d.allergens,
+  };
+}
+
+/**
+ * A similar dish already on the menu, for the "someone is already bringing…" hint.
+ * Matches on any shared word of 4+ letters, ignoring case.
+ */
+export function findSimilarDish<T extends { name: string | null }>(
+  name: string,
+  others: T[],
+): T | null {
+  const words = (s: string) =>
+    new Set(
+      s
+        .toLowerCase()
+        .split(/[^\p{L}]+/u)
+        .filter((w) => w.length >= 4),
+    );
+  const mine = words(name);
+  if (mine.size === 0) return null;
+  return others.find((o) => o.name && [...words(o.name)].some((w) => mine.has(w))) ?? null;
+}

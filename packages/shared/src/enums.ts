@@ -45,3 +45,24 @@ export const NOTIFICATION_TYPES = [
   'post',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/** Tags a dish can carry (menu_items.diet_tags / allergens). Labels are for display. */
+export const DIET_TAGS = [
+  { value: 'vegetarian', label: 'Vegetarian' },
+  { value: 'vegan', label: 'Vegan' },
+  { value: 'gluten_free', label: 'Gluten-free' },
+  { value: 'halal', label: 'Halal' },
+  { value: 'kosher', label: 'Kosher' },
+  { value: 'spicy', label: 'Spicy' },
+] as const;
+export type DietTag = (typeof DIET_TAGS)[number]['value'];
+
+export const ALLERGENS = [
+  { value: 'nuts', label: 'Nuts' },
+  { value: 'dairy', label: 'Dairy' },
+  { value: 'gluten', label: 'Gluten' },
+  { value: 'eggs', label: 'Eggs' },
+  { value: 'shellfish', label: 'Shellfish' },
+  { value: 'soy', label: 'Soy' },
+] as const;
+export type Allergen = (typeof ALLERGENS)[number]['value'];

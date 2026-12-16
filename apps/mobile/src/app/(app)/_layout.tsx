@@ -18,7 +18,11 @@ export default function AppLayout() {
       <Stack.Screen name="new/index" options={{ title: 'Pick a template' }} />
       <Stack.Screen name="new/details" options={{ title: 'New event' }} />
       <Stack.Screen name="new/preview" options={{ title: 'Preview' }} />
-      <Stack.Screen name="event/[id]" options={{ title: '' }} />
+      <Stack.Screen name="event/[id]/index" options={{ title: '' }} />
+      <Stack.Screen name="event/[id]/edit" options={{ title: 'Edit event' }} />
+      <Stack.Screen name="event/[id]/dish" options={{ title: 'Add your dish' }} />
+      <Stack.Screen name="event/[id]/invite" options={{ title: 'Invite friends' }} />
+      <Stack.Screen name="event/[id]/contacts" options={{ title: 'Pick from contacts' }} />
     </Stack>
   );
 }

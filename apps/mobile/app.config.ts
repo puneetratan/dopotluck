@@ -44,6 +44,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-sqlite',
+    [
+      'expo-contacts',
+      {
+        contactsPermission:
+          'dopotluck shows your contacts so you can pick who to invite. Nothing is uploaded.',
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

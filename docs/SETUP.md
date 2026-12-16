@@ -32,7 +32,7 @@ pnpm --filter @dopotluck/mobile start       # press i or a
 pnpm --filter @dopotluck/web dev            # http://localhost:3000
 ```
 
-**Signing in locally:** use phone `+1 415 212 7777` and code `123456`. That number is set up in
+**Signing in locally:** type `415 212 7777` (the +1 is added for US phones and simulators) and code `123456`. That number is set up in
 `supabase/config.jsonc` as a test number, so no SMS is sent. Apple and Google buttons are disabled until
 step 4 is done.
 

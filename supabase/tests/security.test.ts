@@ -168,6 +168,26 @@ describe('claiming a dish', () => {
     );
   });
 
+  it('a guest cannot claim a dish the host is bringing', async () => {
+    const [hostDish] = await as<{ id: string }>(
+      db,
+      ids.host,
+      `insert into menu_items (event_id, name, provider, created_by) values ($1, 'Biryani', 'host', $2) returning id`,
+      [eventId, ids.host],
+    );
+    await expect(as(db, ids.guestB, `select claim_slot($1)`, [hostDish!.id])).rejects.toThrow(
+      /already took this dish/,
+    );
+    // …and so cannot edit it either.
+    const edited = await as(
+      db,
+      ids.guestB,
+      `update menu_items set name = 'Hacked' where id = $1 returning id`,
+      [hostDish!.id],
+    );
+    expect(edited).toHaveLength(0);
+  });
+
   it('strangers cannot claim', async () => {
     await expect(as(db, ids.stranger, `select claim_slot($1)`, [slotId])).rejects.toThrow(
       /not invited/,

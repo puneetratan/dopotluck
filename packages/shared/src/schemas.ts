@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ADDRESS_VISIBILITY, EVENT_TYPES, RSVP_STATUSES } from './enums';
+import { ADDRESS_VISIBILITY, ALLERGENS, DIET_TAGS, EVENT_TYPES, RSVP_STATUSES } from './enums';
 
 /** Phone number in E.164 form, e.g. +14155550123. */
 export const phoneE164 = z
@@ -81,3 +81,13 @@ export const webRsvpInput = z.object({
   rsvp: rsvpInput,
 });
 export type WebRsvpInput = z.infer<typeof webRsvpInput>;
+
+/** A dish someone is bringing (fills a slot or adds a new one). */
+export const dishInput = z.object({
+  name: z.string().trim().min(1, 'What are you bringing?').max(80),
+  description: z.string().trim().max(300).optional(),
+  serves: z.number().int().min(1).max(500).optional(),
+  dietTags: z.array(z.enum(DIET_TAGS.map((t) => t.value))).default([]),
+  allergens: z.array(z.enum(ALLERGENS.map((t) => t.value))).default([]),
+});
+export type DishInput = z.infer<typeof dishInput>;

@@ -1,5 +1,6 @@
-import { brand, phoneE164 } from '@dopotluck/shared';
+import { brand, callingCode, toE164 } from '@dopotluck/shared';
 import { Image } from 'expo-image';
+import { getLocales } from 'expo-localization';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,9 +10,12 @@ import { Button } from '@/ui/button';
 import { colors, radius, space, type } from '@/ui/theme';
 
 /**
- * Phone sign-in works now (locally, +14152127777 with code 123456).
+ * Phone sign-in works now (locally, (415) 212-7777 with code 123456).
  * Apple and Google need store credentials first: see docs/SETUP.md.
  */
+const region = getLocales()[0]?.regionCode ?? null;
+const regionCode = callingCode(region);
+
 export default function SignIn() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -21,13 +25,19 @@ export default function SignIn() {
 
   async function sendCode() {
     setError(null);
-    const parsed = phoneE164.safeParse(phone.replace(/[\s()-]/g, ''));
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? 'Invalid number');
+    const e164 = toE164(phone, region);
+    if (!e164) {
+      return setError(
+        regionCode
+          ? `That doesn't look like a valid number. For a number outside ${regionCode}, start with + and the country code.`
+          : 'Enter your number with + and the country code, e.g. +1 415 555 0123.',
+      );
+    }
     setBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({ phone: parsed.data });
+    const { error } = await supabase.auth.signInWithOtp({ phone: e164 });
     setBusy(false);
     if (error) return setError(error.message);
-    setSentTo(parsed.data);
+    setSentTo(e164);
   }
 
   async function verify() {
@@ -63,7 +73,10 @@ export default function SignIn() {
               <TextInput
                 style={styles.input}
                 value={code}
-                onChangeText={setCode}
+                onChangeText={(t) => {
+                  setCode(t);
+                  setError(null);
+                }}
                 keyboardType="number-pad"
                 autoComplete="one-time-code"
                 textContentType="oneTimeCode"
@@ -83,13 +96,21 @@ export default function SignIn() {
               <TextInput
                 style={styles.input}
                 value={phone}
-                onChangeText={setPhone}
+                onChangeText={(t) => {
+                  setPhone(t);
+                  setError(null);
+                }}
                 keyboardType="phone-pad"
                 autoComplete="tel"
                 textContentType="telephoneNumber"
-                placeholder="+1 415 555 0123"
-                accessibilityLabel="Phone number with country code"
+                placeholder={regionCode ? 'Your phone number' : '+1 415 555 0123'}
+                accessibilityLabel="Phone number"
               />
+              {regionCode ? (
+                <Text style={[type.muted, styles.hint]}>
+                  {regionCode} is added for you. Different country? Start with +.
+                </Text>
+              ) : null}
               <Button title="Send code" onPress={sendCode} loading={busy} />
             </>
           )}
@@ -119,4 +140,5 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   error: { color: colors.danger, textAlign: 'center' },
+  hint: { textAlign: 'center', fontSize: 13 },
 });

@@ -76,3 +76,27 @@ describe('theme motifs', () => {
     expect(motifPath('nope')).toBe(themeMotifs.pot);
   });
 });
+
+describe('dishes', () => {
+  it('maps a dish to columns', async () => {
+    const { dishInput } = await import('./schemas');
+    const { toDishColumns } = await import('./events');
+    const d = dishInput.parse({ name: ' Samosas ', serves: 12, dietTags: ['vegetarian'] });
+    expect(toDishColumns(d)).toEqual({
+      name: 'Samosas',
+      description: null,
+      serves: 12,
+      diet_tags: ['vegetarian'],
+      allergens: [],
+    });
+    expect(dishInput.safeParse({ name: 'X', dietTags: ['paleo'] }).success).toBe(false);
+  });
+
+  it('spots similar dishes', async () => {
+    const { findSimilarDish } = await import('./events');
+    const menu = [{ name: 'Mushroom lasagna' }, { name: null }, { name: 'Gulab jamun' }];
+    expect(findSimilarDish('Veggie lasagna', menu)?.name).toBe('Mushroom lasagna');
+    expect(findSimilarDish('Samosas', menu)).toBeNull();
+    expect(findSimilarDish('pie', menu)).toBeNull();
+  });
+});
