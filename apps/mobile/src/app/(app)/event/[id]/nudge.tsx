@@ -2,7 +2,8 @@ import { formatEventWhen } from '@dopotluck/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useEvent } from '@/features/events/api';
@@ -105,7 +106,11 @@ export default function NudgeScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={space.lg}
+      >
         {e.menu_items.length ? (
           <Section title="Still needed">
             {open.length ? (
@@ -178,7 +183,7 @@ export default function NudgeScreen() {
 
         {done ? <Text style={styles.done}>{done}</Text> : null}
         {nudge.error ? <Text style={styles.error}>{nudge.error.message}</Text> : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <View style={styles.footer}>
         {done ? (
           <Button title="Done" onPress={() => router.back()} />

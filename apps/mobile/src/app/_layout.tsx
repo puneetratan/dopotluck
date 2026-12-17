@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { usePendingInvite } from '@/features/invites/pending-link';
 import { listenForPushTaps, registerForPush } from '@/features/notifications/push';
@@ -18,10 +19,12 @@ const queryClient = new QueryClient({
 export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
-      <SessionProvider>
-        <StatusBar style="dark" />
-        <RootNavigator />
-      </SessionProvider>
+      <KeyboardProvider>
+        <SessionProvider>
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </SessionProvider>
+      </KeyboardProvider>
     </QueryClientProvider>
   );
 }

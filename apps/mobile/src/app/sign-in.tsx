@@ -4,15 +4,8 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { Image } from 'expo-image';
 import { getLocales } from 'expo-localization';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -59,9 +52,12 @@ export default function SignIn() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      {/* Scrolls the field you're typing in above the keyboard on both platforms. Android
+          draws edge-to-edge, so the window no longer shrinks for the keyboard by itself. */}
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.screen}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={space.lg}
       >
         <View style={styles.hero}>
           <Image source={require('@/assets/images/icon.png')} style={styles.logo} />
@@ -99,7 +95,7 @@ export default function SignIn() {
         ) : (
           <PhoneSignIn onBack={() => setStep('choose')} />
         )}
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
@@ -197,7 +193,7 @@ function PhoneSignIn({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  screen: { flex: 1, padding: space.lg, justifyContent: 'space-between' },
+  screen: { flexGrow: 1, padding: space.lg, justifyContent: 'space-between', gap: space.xl },
   hero: { alignItems: 'center', marginTop: space.xl, gap: space.xs },
   logo: { width: 112, height: 112, borderRadius: radius.lg },
   wordmark: { color: colors.primary, marginTop: space.sm },

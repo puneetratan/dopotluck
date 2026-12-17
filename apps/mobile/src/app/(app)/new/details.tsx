@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { clearTouched, useDraft, validateDraft, type Draft } from '@/features/events/draft-store';
@@ -35,12 +36,12 @@ export default function EventDetails() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={100}
-      >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" automaticOffset>
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          bottomOffset={space.lg}
+        >
           <EventForm
             mode="create"
             value={draft}
@@ -48,7 +49,7 @@ export default function EventDetails() {
             errors={errors}
             onChangeTemplate={() => router.back()}
           />
-        </ScrollView>
+        </KeyboardAwareScrollView>
         <View style={styles.footer}>
           {Object.keys(errors).length > 0 ? (
             <Text style={styles.formError}>Check the highlighted fields.</Text>

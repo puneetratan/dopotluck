@@ -1,17 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Modal, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -32,6 +22,7 @@ import { EventForm } from '@/features/events/event-form';
 import { useSession } from '@/providers/session';
 import { Button } from '@/ui/button';
 import { TextField } from '@/ui/fields';
+import { ModalBackdrop } from '@/ui/modal-backdrop';
 import { colors, radius, space, type } from '@/ui/theme';
 
 export default function EditEventScreen() {
@@ -106,12 +97,12 @@ function EditForm({ event: e, address }: { event: EventDetail; address: string |
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={100}
-      >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" automaticOffset>
+        <KeyboardAwareScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          bottomOffset={space.lg}
+        >
           <EventForm mode="edit" value={draft} onChange={set} errors={errors} timeNote={timeNote} />
           <Button
             title="Cancel this event"
@@ -125,7 +116,7 @@ function EditForm({ event: e, address }: { event: EventDetail; address: string |
             </Pressable>
           ) : null}
           {remove.error ? <Text style={styles.errorText}>{remove.error.message}</Text> : null}
-        </ScrollView>
+        </KeyboardAwareScrollView>
         <View style={styles.footer}>
           {Object.keys(errors).length > 0 ? (
             <Text style={styles.errorText}>Check the highlighted fields.</Text>
@@ -141,7 +132,7 @@ function EditForm({ event: e, address }: { event: EventDetail; address: string |
         animationType="fade"
         onRequestClose={() => setConfirmCancel(false)}
       >
-        <View style={styles.backdrop}>
+        <ModalBackdrop>
           <View style={styles.dialog}>
             <Text style={type.heading}>Cancel {e.title}?</Text>
             <Text style={type.muted}>
@@ -166,7 +157,7 @@ function EditForm({ event: e, address }: { event: EventDetail; address: string |
               style={styles.cancelButton}
             />
           </View>
-        </View>
+        </ModalBackdrop>
       </Modal>
     </SafeAreaView>
   );
@@ -184,12 +175,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
     backgroundColor: colors.background,
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(30,24,40,0.45)',
-    justifyContent: 'center',
-    padding: space.lg,
   },
   dialog: {
     backgroundColor: colors.surface,

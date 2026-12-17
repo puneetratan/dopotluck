@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import {
   useEvent,
@@ -30,6 +31,7 @@ import { ThemeCover } from '@/features/events/theme-cover';
 import { useSession } from '@/providers/session';
 import { Button } from '@/ui/button';
 import { fieldStyles, Section } from '@/ui/fields';
+import { ModalBackdrop } from '@/ui/modal-backdrop';
 import { colors, radius, space, type } from '@/ui/theme';
 
 const dietLabel = Object.fromEntries(DIET_TAGS.map((t) => [t.value, t.label]));
@@ -59,7 +61,12 @@ export default function EventScreen() {
   const past = new Date(e.starts_at).getTime() < openedAt - 12 * 3600 * 1000;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <KeyboardAwareScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={space.lg}
+    >
       <Stack.Screen
         options={{
           title: '',
@@ -152,7 +159,7 @@ export default function EventScreen() {
       <Updates eventId={e.id} userId={me} isHost={isHost} readOnly={cancelled} />
 
       {isHost ? <Guests eventId={e.id} /> : null}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
@@ -472,12 +479,6 @@ const styles = StyleSheet.create({
   addRow: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
   tally: { color: colors.inkMuted, fontWeight: '600' },
   hostActions: { flexDirection: 'row', gap: space.sm },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(30,24,40,0.45)',
-    justifyContent: 'center',
-    padding: space.lg,
-  },
   dialog: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -517,7 +518,7 @@ function AssignDialog({
   const guests = (invites.data ?? []).filter((i) => i.rsvp?.status !== 'no');
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <ModalBackdrop>
         <View style={styles.dialog}>
           <Text style={type.heading}>Who should bring this {category.toLowerCase()}?</Text>
           {guests.length === 0 ? (
@@ -560,7 +561,7 @@ function AssignDialog({
           />
           <Button title="Cancel" variant="outline" onPress={onClose} />
         </View>
-      </View>
+      </ModalBackdrop>
     </Modal>
   );
 }
