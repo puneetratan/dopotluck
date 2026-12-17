@@ -55,7 +55,8 @@ app. With the phone plugged in and on the same Wi-Fi as the Mac:
 
 ```sh
 cd apps/mobile
-pnpm ios:device              # or android:device; add "staging" to use the cloud project
+pnpm ios:device              # or android:device; add "staging" to use the cloud project,
+                             # then a device name if an emulator is also running
 ```
 
 - **iPhone, once:** trust the Mac, turn on Settings → Privacy & Security → Developer Mode, and add
