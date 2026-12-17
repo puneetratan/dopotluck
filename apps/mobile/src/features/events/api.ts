@@ -15,6 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
+import { syncCover } from '@/features/media/cover';
 import { supabase } from '@/lib/supabase';
 
 export const keys = {
@@ -143,6 +144,7 @@ export type MenuItem = {
 export type MenuCategory = { id: string; name: string; slot_count: number; sort: number };
 export type EventDetail = EventSummary & {
   template_id: string | null;
+  cover_url: string | null;
   description: string | null;
   address_visibility: 'all' | 'going';
   allow_guest_dishes: boolean;
@@ -159,7 +161,7 @@ export function useEvent(id: string) {
         .from('events')
         .select(
           `id, host_id, type, status, title, description, starts_at, timezone, location_name, theme_id,
-           template_id, address_visibility, allow_guest_dishes, party_options,
+           template_id, address_visibility, allow_guest_dishes, party_options, cover_url,
            menu_categories (id, name, slot_count, sort),
            menu_items (id, category_id, name, description, serves, diet_tags, allergens, provider,
                        created_by, claimed_by, assigned_by, assignment_state, created_at,
@@ -210,26 +212,39 @@ export function useEventAddress(id: string) {
   });
 }
 
+/**
+ * Publishes the event, then uploads its cover photo. If only the photo fails, the event
+ * is still published: `coverError` says so, and the host can add it again from Edit.
+ */
 export function useCreateEvent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: EventInput) => {
+    mutationFn: async ({ input, cover }: { input: EventInput; cover: string | null }) => {
       const { data, error } = await supabase.rpc('create_event', {
         p_event: toCreateEventPayload(input),
       });
       if (error) throw error;
-      return data as string;
+      const id = data as string;
+      let coverError: string | null = null;
+      try {
+        await syncCover(id, cover, null);
+      } catch (e) {
+        coverError = (e as Error).message;
+      }
+      return { id, coverError };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.myEvents }),
   });
 }
 
+/** Saves the event, then its cover photo (`before` is the cover when the form opened). */
 export function useUpdateEvent(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: EventInput) => {
-      const { error } = await supabase.from('events').update(toEventUpdate(input)).eq('id', id);
+    mutationFn: async (v: { input: EventInput; cover: string | null; before: string | null }) => {
+      const { error } = await supabase.from('events').update(toEventUpdate(v.input)).eq('id', id);
       if (error) throw error;
+      await syncCover(id, v.cover, v.before);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['events'] }),
   });
@@ -453,6 +468,8 @@ export function useSaveRsvp(eventId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['events'] });
       qc.invalidateQueries({ queryKey: keys.address(eventId) });
+      // Going/Maybe opens the group chat; No closes it.
+      qc.invalidateQueries({ queryKey: ['chat', eventId] });
     },
   });
 }
@@ -521,6 +538,12 @@ export function useEventLive(eventId: string) {
         refresh,
       )
       .on('postgres_changes', { event: '*', schema: 'public', table: 'rsvps' }, refresh)
+      // Chat: the unread count and last message on the event screen.
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'event_messages', filter },
+        () => qc.invalidateQueries({ queryKey: ['chat', eventId] }),
+      )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);

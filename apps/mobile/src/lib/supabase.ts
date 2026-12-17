@@ -14,7 +14,9 @@ if (!configuredUrl || !anonKey) {
   );
 }
 
-const url = reachableUrl(configuredUrl);
+/** The API address this device uses (in development, the Mac’s address on a phone). */
+export const supabaseUrl = reachableUrl(configuredUrl);
+const url = supabaseUrl;
 if (__DEV__) console.log(`[dopotluck] backend ${url}`);
 
 export const supabase = createClient(url, anonKey, {

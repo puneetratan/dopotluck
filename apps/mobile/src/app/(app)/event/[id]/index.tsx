@@ -28,7 +28,9 @@ import {
 } from '@/features/events/api';
 import { useInvites } from '@/features/invites/api';
 import { RsvpCard, Updates } from '@/features/events/event-sections';
-import { ThemeCover } from '@/features/events/theme-cover';
+import { coverInk, ThemeCover } from '@/features/events/theme-cover';
+import { coverSource } from '@/features/media/cover';
+import { ChatCard } from '@/features/chat/chat-card';
 import { useSession } from '@/providers/session';
 import { Button } from '@/ui/button';
 import { fieldStyles, Section } from '@/ui/fields';
@@ -62,6 +64,8 @@ export default function EventScreen() {
   const cancelled = e.status === 'cancelled';
   const hostName = people.data?.[e.host_id] || 'Host';
   const past = new Date(e.starts_at).getTime() < openedAt - 12 * 3600 * 1000;
+  const photo = coverSource(e.cover_url);
+  const ink = coverInk(tokens, photo);
 
   return (
     <KeyboardAwareScrollView
@@ -93,13 +97,13 @@ export default function EventScreen() {
       ) : null}
 
       <View style={styles.coverWrap}>
-        <ThemeCover tokens={tokens} height={160} iconSize={56}>
-          <Text style={[styles.kicker, { color: tokens.ink }]}>
+        <ThemeCover tokens={tokens} photo={photo} height={photo ? 200 : 160} iconSize={56}>
+          <Text style={[styles.kicker, { color: ink }]}>
             {e.type === 'potluck' ? 'Potluck' : 'Party'} ·{' '}
             {isHost ? 'you’re hosting' : `hosted by ${hostName}`}
           </Text>
-          <Text style={[styles.title, { color: tokens.ink }]}>{e.title}</Text>
-          <Text style={[styles.when, { color: tokens.ink }]}>
+          <Text style={[styles.title, { color: ink }]}>{e.title}</Text>
+          <Text style={[styles.when, { color: ink }]}>
             {formatEventWhen(e.starts_at, e.timezone)}
           </Text>
         </ThemeCover>
@@ -158,6 +162,8 @@ export default function EventScreen() {
           onPress={() => router.push({ pathname: '/event/[id]/host-again', params: { id } })}
         />
       ) : null}
+
+      <ChatCard eventId={e.id} userId={me} />
 
       <Updates eventId={e.id} userId={me} isHost={isHost} readOnly={cancelled} />
 

@@ -68,7 +68,10 @@ function EditForm({ event: e, address }: { event: EventDetail; address: string |
   function save() {
     const r = validateDraft(draft, e.timezone);
     if (!r.ok) return setErrors(r.errors);
-    update.mutate(r.event, { onSuccess: () => router.back() });
+    update.mutate(
+      { input: r.event, cover: draft.cover, before: e.cover_url },
+      { onSuccess: () => router.back() },
+    );
   }
 
   function confirmDelete() {

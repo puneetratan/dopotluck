@@ -1,12 +1,13 @@
 import { brand, formatEventWhen, menuSummary } from '@dopotluck/shared';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCreateEvent, useProfile, useThemeTokens } from '@/features/events/api';
 import { useDraft, validateDraft } from '@/features/events/draft-store';
-import { ThemeCover } from '@/features/events/theme-cover';
+import { coverInk, ThemeCover } from '@/features/events/theme-cover';
+import { coverSource } from '@/features/media/cover';
 import { useSession } from '@/providers/session';
 import { Button } from '@/ui/button';
 import { Segmented } from '@/ui/fields';
@@ -36,23 +37,34 @@ export default function Preview() {
   const when = formatEventWhen(event.startsAt, event.timezone);
   const whenWhere = [when, event.locationName].filter(Boolean).join(' · ');
   const kind = event.type === 'potluck' ? 'a potluck' : 'a party';
+  const photo = coverSource(draft.cover);
+  const ink = coverInk(tokens, photo);
 
   function publish() {
-    createEvent.mutate(event, {
-      onSuccess: (id) => {
-        const from = draft?.copyGuestsFrom;
-        clearDraft();
-        router.dismissAll();
-        router.push({ pathname: '/event/[id]', params: { id } });
-        // "Host again" with guests: go straight to re-inviting them.
-        if (from) {
-          router.push({
-            pathname: '/event/[id]/invite',
-            params: { id, from: from.eventId, fromTitle: from.title },
-          });
-        }
+    createEvent.mutate(
+      { input: event, cover: draft?.cover ?? null },
+      {
+        onSuccess: ({ id, coverError }) => {
+          if (coverError) {
+            Alert.alert(
+              'Published, but the photo didn’t upload',
+              `Add it again from Edit event. (${coverError})`,
+            );
+          }
+          const from = draft?.copyGuestsFrom;
+          clearDraft();
+          router.dismissAll();
+          router.push({ pathname: '/event/[id]', params: { id } });
+          // "Host again" with guests: go straight to re-inviting them.
+          if (from) {
+            router.push({
+              pathname: '/event/[id]/invite',
+              params: { id, from: from.eventId, fromTitle: from.title },
+            });
+          }
+        },
       },
-    });
+    );
   }
 
   return (
@@ -78,11 +90,11 @@ export default function Preview() {
 
         {tab === 'page' ? (
           <View style={styles.page}>
-            <ThemeCover tokens={tokens} height={150} iconSize={56}>
-              <Text style={[styles.coverKicker, { color: tokens.ink }]}>
+            <ThemeCover tokens={tokens} photo={photo} height={photo ? 190 : 150} iconSize={56}>
+              <Text style={[styles.coverKicker, { color: ink }]}>
                 {hostName} invited you to {kind}
               </Text>
-              <Text style={[styles.coverTitle, { color: tokens.ink }]}>{event.title}</Text>
+              <Text style={[styles.coverTitle, { color: ink }]}>{event.title}</Text>
             </ThemeCover>
             <View style={styles.pageBody}>
               <Text style={type.body}>{whenWhere}</Text>
@@ -114,7 +126,7 @@ export default function Preview() {
             <Text style={styles.chatTime}>Today</Text>
             <View style={styles.bubble}>
               <View style={styles.linkCard}>
-                <ThemeCover tokens={tokens} height={90} iconSize={36} />
+                <ThemeCover tokens={tokens} photo={photo} height={90} iconSize={36} />
                 <View style={styles.linkBody}>
                   <Text style={styles.linkTitle}>You&rsquo;re invited: {event.title}</Text>
                   <Text style={styles.linkSub}>{when} · RSVP, no app needed</Text>

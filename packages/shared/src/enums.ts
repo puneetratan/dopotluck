@@ -43,6 +43,7 @@ export const NOTIFICATION_TYPES = [
   'nudge',
   'reminder',
   'post',
+  'chat',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

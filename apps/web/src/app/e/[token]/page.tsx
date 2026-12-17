@@ -78,18 +78,31 @@ async function Invite({
     <div className="flex w-full max-w-lg flex-col gap-5">
       <section className="overflow-hidden rounded-3xl border border-line bg-white shadow-sm">
         <div
-          className="flex flex-col items-center gap-2 px-6 py-8 text-center"
-          style={{ backgroundColor: theme.bg, color: theme.ink }}
+          className={`flex flex-col items-center gap-2 px-6 text-center ${
+            e.cover_image ? 'min-h-60 justify-end bg-cover bg-center py-6' : 'py-8'
+          }`}
+          style={
+            e.cover_image
+              ? {
+                  // A dark wash over the host's photo keeps the white text readable.
+                  backgroundImage: `linear-gradient(rgba(20,14,30,0.15), rgba(20,14,30,0.6)), url(${JSON.stringify(e.cover_image)})`,
+                  backgroundColor: theme.bg,
+                  color: '#fff',
+                }
+              : { backgroundColor: theme.bg, color: theme.ink }
+          }
         >
-          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <path
-              d={motifPath(theme.motif)}
-              stroke={theme.accent}
-              strokeWidth={1.6}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          {e.cover_image ? null : (
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path
+                d={motifPath(theme.motif)}
+                stroke={theme.accent}
+                strokeWidth={1.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
           <p className="text-sm opacity-90">
             {host} invited you to {e.type === 'potluck' ? 'a potluck' : 'a party'}
           </p>

@@ -51,11 +51,13 @@ export async function registerForPush(userId: string): Promise<'ok' | 'skipped' 
   return 'ok';
 }
 
-/** Tapping a push opens the event it is about. */
+/** Tapping a push opens the event it is about (or its chat, for chat messages). */
 export function listenForPushTaps() {
   const open = (data: unknown) => {
-    const eventId = (data as { event_id?: string } | undefined)?.event_id;
-    if (eventId) router.push({ pathname: '/event/[id]', params: { id: eventId } });
+    const { event_id: eventId, type } = (data ?? {}) as { event_id?: string; type?: string };
+    if (!eventId) return;
+    if (type === 'chat') router.push({ pathname: '/event/[id]/chat', params: { id: eventId } });
+    else router.push({ pathname: '/event/[id]', params: { id: eventId } });
   };
   const last = Notifications.getLastNotificationResponse();
   if (last) open(last.notification.request.content.data);

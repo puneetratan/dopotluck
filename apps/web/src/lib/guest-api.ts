@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { RsvpStatus, ThemeTokens } from '@dopotluck/shared';
+import { coverImageUrl, type RsvpStatus, type ThemeTokens } from '@dopotluck/shared';
 import { createClient } from '@supabase/supabase-js';
 
 /**
@@ -31,6 +31,8 @@ export type GuestEvent = {
     party_options: { dress_code?: string; allow_plus_ones?: boolean; gift_note?: string };
     theme: ThemeTokens | null;
     host_name: string | null;
+    /** The host's cover photo, if any (public URL). */
+    cover_image: string | null;
   };
   invite: {
     is_share_link: boolean;
@@ -42,9 +44,19 @@ export type GuestEvent = {
 };
 
 export async function getGuestEvent(token: string): Promise<GuestEvent | null> {
-  const { data, error } = await db().rpc('guest_event', { p_token: token });
-  if (error) throw new Error(error.message);
-  return (data as GuestEvent | null) ?? null;
+  const client = db();
+  const [event, cover] = await Promise.all([
+    client.rpc('guest_event', { p_token: token }),
+    client.rpc('guest_cover', { p_token: token }),
+  ]);
+  if (event.error) throw new Error(event.error.message);
+  const g = (event.data as GuestEvent | null) ?? null;
+  if (!g) return null;
+  // A missing cover never breaks the invite page.
+  g.event.cover_image = cover.error
+    ? null
+    : coverImageUrl(process.env.SUPABASE_URL!, cover.data as string | null);
+  return g;
 }
 
 export async function sendGuestRsvp(input: {

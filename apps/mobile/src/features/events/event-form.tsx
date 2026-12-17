@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { useThemes } from '@/features/events/api';
 import type { Draft } from '@/features/events/draft-store';
+import { CoverPicker } from '@/features/media/cover-picker';
 import { AddressField } from '@/features/places/address-field';
 import { DateTimeField } from '@/ui/date-time-field';
 import {
@@ -83,7 +84,7 @@ export function EventForm({
           ) : null
         }
       >
-        <Text style={type.muted}>Used on the invite page and link preview</Text>
+        <Text style={type.muted}>Colours for the invite page and link preview</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -112,6 +113,7 @@ export function EventForm({
             );
           })}
         </ScrollView>
+        <CoverPicker value={d.cover} onChange={(cover) => set({ cover })} />
       </Section>
 
       <Section title="Details">

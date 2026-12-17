@@ -25,6 +25,7 @@ export default function AppLayout() {
       <Stack.Screen name="event/[id]/contacts" options={{ title: 'Pick from contacts' }} />
       <Stack.Screen name="event/[id]/nudge" options={{ title: 'Nudge guests' }} />
       <Stack.Screen name="event/[id]/host-again" options={{ title: 'Host again' }} />
+      <Stack.Screen name="event/[id]/chat" options={{ title: 'Chat' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
     </Stack>

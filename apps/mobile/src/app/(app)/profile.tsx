@@ -13,6 +13,7 @@ import {
   useUpdateProfile,
 } from '@/features/profile/api';
 import { supabase } from '@/lib/supabase';
+import { BlockedPeople } from '@/features/chat/blocked-people';
 import { useSession } from '@/providers/session';
 import { Button } from '@/ui/button';
 import { Section, TextField, ToggleRow } from '@/ui/fields';
@@ -114,6 +115,8 @@ export default function ProfileScreen() {
           />
         ))}
       </Section>
+
+      <BlockedPeople userId={userId} />
 
       <Section title="Help">
         <Pressable

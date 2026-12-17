@@ -24,6 +24,7 @@ const PREF: Record<string, string> = {
   post: 'updates',
   reminder: 'reminders',
   nudge: 'nudges',
+  chat: 'chat',
 };
 
 const s = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -62,6 +63,8 @@ function message(n: Row): { title: string; body: string } {
       return { title: event, body: 'Is tomorrow! Tap for the details and what you’re bringing.' };
     case 'nudge':
       return { title: event, body: s(d.body) || 'The host could use a hand with the menu.' };
+    case 'chat':
+      return { title: event, body: `${s(d.name) || 'Someone'}: ${s(d.body)}` };
     default:
       return { title: event, body: 'You have an update.' };
   }

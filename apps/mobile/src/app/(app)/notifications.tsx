@@ -37,7 +37,10 @@ export default function NotificationsScreen() {
 
   function open(n: AppNotification) {
     if (!n.read_at) markRead.mutate([n.id]);
-    if (n.event_id) router.push({ pathname: '/event/[id]', params: { id: n.event_id } });
+    if (!n.event_id) return;
+    if (n.type === 'chat')
+      router.push({ pathname: '/event/[id]/chat', params: { id: n.event_id } });
+    else router.push({ pathname: '/event/[id]', params: { id: n.event_id } });
   }
 
   return (

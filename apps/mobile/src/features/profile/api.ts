@@ -9,6 +9,7 @@ export const NOTIFY_PREFS = [
   { key: 'updates', label: 'Host updates and new invites' },
   { key: 'reminders', label: 'Event reminders' },
   { key: 'nudges', label: '“Still needed” nudges' },
+  { key: 'chat', label: 'Group chat messages' },
 ] as const;
 export type NotifyPrefKey = (typeof NOTIFY_PREFS)[number]['key'];
 

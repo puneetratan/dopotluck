@@ -30,6 +30,8 @@ export type Draft = {
   copyGuestsFrom?: { eventId: string; title: string };
   /** Map position from an address suggestion. */
   place?: { lat: number; lng: number; city?: string; countryCode?: string };
+  /** Cover photo: a photo picked on this phone (not uploaded yet), the stored cover, or none. */
+  cover: string | null;
 };
 
 export const deviceTimeZone = () =>
@@ -56,6 +58,7 @@ export function draftFromTemplate(t: Template, now = new Date()): Draft {
     allowGuestDishes: true,
     partyOptions: partyOptionsFromRow(t.party_options),
     menu: t.menu.map((c) => ({ ...c })),
+    cover: null,
   };
 }
 
@@ -72,6 +75,7 @@ export function blankDraft(type: EventType = 'potluck', now = new Date()): Draft
     allowGuestDishes: true,
     partyOptions: { allowPlusOnes: type === 'party', showGuestList: true },
     menu: type === 'potluck' ? BLANK_MENU.map((c) => ({ ...c })) : [],
+    cover: null,
   };
 }
 
@@ -123,6 +127,7 @@ export function draftFromEvent(
     address_visibility: 'all' | 'going';
     allow_guest_dishes: boolean;
     party_options: PartyOptionsRow;
+    cover_url?: string | null;
   },
   address: string | null,
 ): Draft {
@@ -138,6 +143,7 @@ export function draftFromEvent(
     allowGuestDishes: e.allow_guest_dishes,
     partyOptions: partyOptionsFromRow(e.party_options),
     menu: [],
+    cover: e.cover_url ?? null,
   };
 }
 

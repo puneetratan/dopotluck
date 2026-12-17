@@ -63,6 +63,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-apple-authentication',
     ['expo-notifications', { color: '#5A3E9A' }],
     [
+      'expo-image-picker',
+      {
+        photosPermission: 'dopotluck uses a photo you pick as the cover of your invite.',
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
+    [
       'expo-contacts',
       {
         contactsPermission:

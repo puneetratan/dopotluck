@@ -74,6 +74,16 @@ export function describe(n: AppNotification): {
       return { who: event, text: 'was cancelled', kind: 'Updates', tone: 'bad' };
     case 'post':
       return { who: event, text: `Host update: ${str(d.body)}`, kind: 'Updates', tone: 'info' };
+    case 'chat': {
+      const count = Number(d.count ?? 1);
+      const latest = `${name}: ${str(d.body)}`;
+      return {
+        who: event,
+        text: count > 1 ? `${count} new messages · ${latest}` : latest,
+        kind: 'Updates',
+        tone: 'info',
+      };
+    }
     case 'nudge':
       return {
         who: event,
