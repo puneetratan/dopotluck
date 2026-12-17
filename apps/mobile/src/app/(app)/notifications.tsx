@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { useMarkRead, useNotifications, type AppNotification } from '@/features/notifications/api';
@@ -22,6 +23,8 @@ const ICON: Record<string, string> = {
 const TINT = { good: colors.success, bad: '#8A7F78', maybe: '#A87A00', info: colors.primary };
 
 export default function NotificationsScreen() {
+  // Android draws under the navigation bar: end the list above it.
+  const { bottom } = useSafeAreaInsets();
   const list = useNotifications();
   const markRead = useMarkRead();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
@@ -74,7 +77,7 @@ export default function NotificationsScreen() {
           keyExtractor={(n) => n.id}
           refreshing={list.isFetching && !list.isPending}
           onRefresh={() => list.refetch()}
-          contentContainerStyle={{ paddingBottom: space.xl }}
+          contentContainerStyle={{ paddingBottom: space.xl + bottom }}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text style={type.heading}>All caught up</Text>

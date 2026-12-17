@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import {
@@ -49,6 +50,8 @@ export default function EventScreen() {
   const people = usePeople([event.data?.host_id]);
   useEventLive(id);
   const [openedAt] = useState(() => Date.now());
+  // Android draws under the navigation bar: end the page above it.
+  const { bottom } = useSafeAreaInsets();
 
   if (event.isPending)
     return <ActivityIndicator style={{ marginTop: space.xl }} color={colors.primary} />;
@@ -63,7 +66,7 @@ export default function EventScreen() {
   return (
     <KeyboardAwareScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: space.xl + bottom }]}
       keyboardShouldPersistTaps="handled"
       bottomOffset={space.lg}
     >

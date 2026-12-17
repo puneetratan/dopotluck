@@ -1,5 +1,6 @@
 import { brand } from '@dopotluck/shared';
 import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useState } from 'react';
 
@@ -21,6 +22,8 @@ const PROVIDER_LABEL: Record<string, string> = { google: 'Google', apple: 'Apple
 
 export default function ProfileScreen() {
   const { session } = useSession();
+  // Android draws under the navigation bar: end the list above it.
+  const { bottom } = useSafeAreaInsets();
   const userId = session?.user.id;
   const profile = useMyProfile(userId);
   const hosted = useHostedCount(userId);
@@ -43,7 +46,7 @@ export default function ProfileScreen() {
   return (
     <KeyboardAwareScrollView
       style={styles.screen}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: space.xl + bottom }]}
       keyboardShouldPersistTaps="handled"
       bottomOffset={space.lg}
     >
