@@ -14,3 +14,4 @@ apps/web/next-env.d.ts
 # Generated native projects (expo prebuild / run:ios / run:android)
 apps/mobile/ios
 apps/mobile/android
+apps/mobile/expo-env.d.ts

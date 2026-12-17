@@ -52,8 +52,11 @@
   },
   "scripts": {
     "start": "expo start",
+    "start:staging": "sh scripts/expo.sh staging start",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "ios:device": "sh scripts/device.sh ios",
+    "android:device": "sh scripts/device.sh android",
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit"

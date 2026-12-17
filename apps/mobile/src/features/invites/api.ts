@@ -1,9 +1,10 @@
 import { inviteUrl, type InviteChannel, type RsvpStatus } from '@dopotluck/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { reachableUrl } from '@/lib/dev-host';
 import { supabase } from '@/lib/supabase';
 
-export const siteUrl = process.env.EXPO_PUBLIC_SITE_URL ?? 'https://dopotluck.com';
+export const siteUrl = reachableUrl(process.env.EXPO_PUBLIC_SITE_URL ?? 'https://dopotluck.com');
 
 export const inviteKeys = {
   list: (eventId: string) => ['events', eventId, 'invites'] as const,

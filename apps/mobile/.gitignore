@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+# Backend settings per target (scripts/expo.sh); outside the app root on purpose: Metro
+# tries to compile root-level .env.<name> files it does not recognise.
+/env/*.env

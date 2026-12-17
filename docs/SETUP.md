@@ -36,6 +36,39 @@ pnpm --filter @dopotluck/web dev            # http://localhost:3000
 `supabase/config.jsonc` as a test number, so no SMS is sent. Apple and Google buttons are disabled until
 step 4 is done.
 
+### Staging (Supabase cloud)
+`dopotluck-staging` (https://vmyzoiqhrvekkuirbkbc.supabase.co, US East, free plan) has every
+migration, the themes and templates, phone sign-in with the same test number (valid until
+2027-06-30; real texts need Twilio), Apple sign-in for both app IDs, email sign-up off, and
+redirects for `dopotluck://`, `dopotluck-dev://` and `exp://`.
+
+- App: copy `apps/mobile/env/staging.env.example` to `env/staging.env`, then
+  `pnpm --filter @dopotluck/mobile start:staging`.
+- Database password and project ref: `supabase/.env.staging.local` (git-ignored; keep a copy in a
+  password manager). Apply new migrations with
+  `supabase db push --remote "postgresql://postgres:<password>@db.<ref>.supabase.co:5432/postgres"`
+  until the pipeline does it (docs/RELEASING.md).
+
+### On your own phone
+The development app ("dopotluck (dev)", `com.dopotluck.potluck.dev`) installs next to the store
+app. With the phone plugged in and on the same Wi-Fi as the Mac:
+
+```sh
+cd apps/mobile
+pnpm ios:device              # or android:device; add "staging" to use the cloud project
+```
+
+- **iPhone, once:** trust the Mac, turn on Settings → Privacy & Security → Developer Mode, and add
+  the Apple developer account that owns dopotluck in Xcode → Settings → Accounts. If the app won't
+  open, trust the developer in Settings → General → VPN & Device Management.
+- **Android, once:** tap Settings → About phone → Build number 7 times, then turn on Developer
+  options → USB debugging and allow the Mac.
+- `127.0.0.1` and `localhost` in `.env.local` are swapped for the Mac's Wi-Fi address in
+  development (`src/lib/dev-host.ts`), so local Supabase and the RSVP site work from the phone.
+  Allow incoming connections if macOS asks.
+- Each run regenerates `ios/`/`android/` for the development app. `pnpm ios` / `pnpm android`
+  afterwards also build it; `npx expo prebuild --clean` goes back to the store app's ID.
+
 ## 3. Tests
 
 - `pnpm test` runs the shared validation tests and the **database tests**. The database tests
