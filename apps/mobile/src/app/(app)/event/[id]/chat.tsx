@@ -204,6 +204,15 @@ function Conversation({
     <KeyboardAvoidingView style={styles.screen} behavior="padding" automaticOffset>
       {loading ? (
         <ActivityIndicator style={{ marginTop: space.xl }} color={colors.primary} />
+      ) : items.length === 0 ? (
+        // Outside the list: inverted lists flip their empty view (both ways on Android).
+        <View style={styles.empty}>
+          <Text style={type.heading}>Say hi 👋</Text>
+          <Text style={[type.muted, { textAlign: 'center' }]}>
+            Everyone who’s going sees this chat: plan who brings what, share directions, or just get
+            excited.
+          </Text>
+        </View>
       ) : (
         <FlatList
           inverted
@@ -211,16 +220,6 @@ function Conversation({
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
-            // Inverted lists flip their children too.
-            <View style={[styles.empty, { transform: [{ scaleY: -1 }] }]}>
-              <Text style={type.heading}>Say hi 👋</Text>
-              <Text style={[type.muted, { textAlign: 'center' }]}>
-                Everyone who’s going sees this chat: plan who brings what, share directions, or just
-                get excited.
-              </Text>
-            </View>
-          }
           renderItem={({ item: m, index }) => {
             const mine = m.sender_id === me;
             const next = items[index + 1]; // the one above it on screen
