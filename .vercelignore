@@ -1,0 +1,33 @@
+# Only what the RSVP website (apps/web) needs is uploaded to Vercel.
+# Everything else stays local, including the git-ignored secret files.
+/*
+!/package.json
+!/pnpm-lock.yaml
+!/pnpm-workspace.yaml
+!/tsconfig.base.json
+!/turbo.json
+!/.nvmrc
+
+!/apps
+/apps/*
+!/apps/web
+!/apps/mobile
+/apps/mobile/*
+!/apps/mobile/package.json
+
+!/packages
+
+!/tools
+/tools/*/*
+!/tools/*/package.json
+
+!/supabase
+/supabase/*
+!/supabase/package.json
+
+node_modules
+.next
+.turbo
+.vercel
+.env*
+!.env.example
