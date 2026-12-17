@@ -57,7 +57,8 @@ export default function SignIn() {
       <KeyboardAwareScrollView
         contentContainerStyle={styles.screen}
         keyboardShouldPersistTaps="handled"
-        bottomOffset={space.lg}
+        // Room for the hint and the Send code / Verify button below the field.
+        bottomOffset={140}
       >
         <View style={styles.hero}>
           <Image source={require('@/assets/images/icon.png')} style={styles.logo} />
@@ -149,6 +150,8 @@ function PhoneSignIn({ onBack }: { onBack: () => void }) {
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
             maxLength={6}
+            returnKeyType="done"
+            onSubmitEditing={() => code.length === 6 && verify()}
             placeholder="123456"
             accessibilityLabel="Verification code"
           />
@@ -171,6 +174,8 @@ function PhoneSignIn({ onBack }: { onBack: () => void }) {
             keyboardType="phone-pad"
             autoComplete="tel"
             textContentType="telephoneNumber"
+            returnKeyType="send"
+            onSubmitEditing={sendCode}
             placeholder={regionCode ? 'Your phone number' : '+1 415 555 0123'}
             accessibilityLabel="Phone number"
             autoFocus
