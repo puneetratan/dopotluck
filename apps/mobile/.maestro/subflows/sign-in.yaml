@@ -1,0 +1,26 @@
+# Signs in with the local test number (415) 212-7777, code 123456, and names the account
+# the first time.
+appId: com.dopotluck.potluck.dev
+---
+- runFlow: open-app.yaml
+- tapOn: 'Test phone number (development only)'
+- tapOn: 'Phone number'
+- inputText: '4152127777'
+- tapOn: 'Send code'
+- tapOn: 'Verification code'
+- inputText: '123456'
+- tapOn: 'Verify'
+- extendedWaitUntil:
+    visible:
+      text: '(New event|Welcome to dopotluck!)'
+    timeout: 20000
+- runFlow:
+    when:
+      visible: 'Welcome to dopotluck!'
+    commands:
+      - tapOn: 'Your name'
+      - inputText: 'Maestro Host'
+      - tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: 'New event'
+    timeout: 20000

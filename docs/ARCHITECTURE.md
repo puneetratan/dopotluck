@@ -83,7 +83,7 @@ flowchart TB
 
 | Part | Main libraries |
 |---|---|
-| `apps/mobile` | Expo SDK, Expo Router, TanStack Query, Zustand, React Hook Form + Zod, expo-notifications, expo-contacts, expo-sms, expo-image, expo-calendar, i18next, Sentry. Builds and over-the-air updates with EAS |
+| `apps/mobile` | Expo SDK, Expo Router, TanStack Query, Zustand (drafts that span screens), Zod validation from `packages/shared`, react-native-svg, community date picker, expo-notifications, expo-contacts, expo-sms, expo-image, expo-calendar, i18next, Sentry. Builds and over-the-air updates with EAS |
 | `apps/web` | Next.js (server-rendered for link previews), Supabase server client, generated Open Graph preview images |
 | `supabase/` | SQL migrations, row-level security policies, Edge Functions (Deno/TypeScript), seed data for templates and themes |
 | `tools/migrate` | Node/TypeScript script. Can be re-run safely, has a dry-run mode, and writes a report |
@@ -190,6 +190,11 @@ flowchart LR
 ```
 
 ---
+
+> **As built (2026-12-16):** web guests go through two database functions, `guest_event` and
+> `guest_rsvp`, that only the website's server can call (with the secret key). They do the job the
+> `guest-invite` / `guest-rsvp` Edge Functions were planned for, and are covered by the database tests.
+> Notifications are written by database triggers; the `push` Edge Function sends them.
 
 ## 4. Security at a glance
 

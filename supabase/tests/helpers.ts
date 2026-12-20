@@ -20,15 +20,25 @@ export async function freshDb(): Promise<PGlite> {
   return db;
 }
 
-/** Creates an account the way Supabase Auth does (the profile comes from the trigger). */
+/**
+ * Creates an account the way Supabase Auth does (the profile comes from the trigger).
+ * An email counts as verified (as with Google, Apple or an email code) unless `unverified`.
+ */
 export async function createUser(
   db: PGlite,
   id: string,
-  meta: { name?: string; phone?: string; email?: string } = {},
+  meta: { name?: string; phone?: string; email?: string; unverified?: boolean } = {},
 ) {
   await db.query(
-    `insert into auth.users (id, email, phone, raw_user_meta_data) values ($1, $2, $3, $4)`,
-    [id, meta.email ?? null, meta.phone ?? null, JSON.stringify({ full_name: meta.name })],
+    `insert into auth.users (id, email, email_confirmed_at, phone, raw_user_meta_data)
+     values ($1, $2, $3, $4, $5)`,
+    [
+      id,
+      meta.email ?? null,
+      meta.email && !meta.unverified ? new Date().toISOString() : null,
+      meta.phone ?? null,
+      JSON.stringify({ full_name: meta.name }),
+    ],
   );
 }
 
@@ -48,6 +58,19 @@ export async function as<T = Record<string, unknown>>(
     const role: Role = user ? 'authenticated' : 'anon';
     await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [user ?? '']);
     await tx.exec(`set local role ${role}`);
+    const res = await tx.query<T>(sql, params);
+    return res.rows;
+  });
+}
+
+/** Runs SQL as the RSVP website's server (service role, bypasses row-level security). */
+export async function asService<T = Record<string, unknown>>(
+  db: PGlite,
+  sql: string,
+  params: unknown[] = [],
+): Promise<T[]> {
+  return db.transaction(async (tx: Transaction) => {
+    await tx.exec(`set local role service_role`);
     const res = await tx.query<T>(sql, params);
     return res.rows;
   });

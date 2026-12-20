@@ -1,0 +1,9 @@
+# Fresh start: wipe the app's data, then load the JavaScript from Metro (port 8081).
+appId: com.dopotluck.potluck.dev
+---
+- launchApp:
+    clearState: true
+- openLink: 'dopotluck-dev://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081&__expo_disable_fab=1&__expo_disable_onboarding=1'
+- extendedWaitUntil:
+    visible: 'Continue with Google'
+    timeout: 90000

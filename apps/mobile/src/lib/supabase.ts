@@ -3,14 +3,21 @@ import 'expo-sqlite/localStorage/install';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+import { reachableUrl } from './dev-host';
+
+const configuredUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
-if (!url || !anonKey) {
+if (!configuredUrl || !anonKey) {
   throw new Error(
     'Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_ANON_KEY. Copy apps/mobile/.env.example to .env.local.',
   );
 }
+
+/** The API address this device uses (in development, the Mac’s address on a phone). */
+export const supabaseUrl = reachableUrl(configuredUrl);
+const url = supabaseUrl;
+if (__DEV__) console.log(`[dopotluck] backend ${url}`);
 
 export const supabase = createClient(url, anonKey, {
   auth: {
@@ -18,6 +25,8 @@ export const supabase = createClient(url, anonKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // PKCE: the browser sign-in (Google) returns a one-time code, not tokens in the URL.
+    flowType: 'pkce',
   },
 });
 

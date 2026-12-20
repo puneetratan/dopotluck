@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ADDRESS_VISIBILITY, EVENT_TYPES, RSVP_STATUSES } from './enums';
+import { ADDRESS_VISIBILITY, ALLERGENS, DIET_TAGS, EVENT_TYPES, RSVP_STATUSES } from './enums';
 
 /** Phone number in E.164 form, e.g. +14155550123. */
 export const phoneE164 = z
@@ -23,6 +23,19 @@ export const menuCategoryInput = z.object({
   slots: z.number().int().min(0).max(30),
 });
 
+/** Extra settings stored in events.party_options (snake_case in the database). */
+export const partyOptions = z.object({
+  dressCode: z.string().trim().max(80).optional(),
+  giftNote: z.string().trim().max(200).optional(),
+  allowPlusOnes: z.boolean().default(false),
+  showGuestList: z.boolean().default(true),
+  byob: z.boolean().optional(),
+  countdown: z.boolean().optional(),
+  /** Nudge guests with no dish ~3 days before if slots are open (default on). */
+  autoNudge: z.boolean().optional(),
+});
+export type PartyOptions = z.infer<typeof partyOptions>;
+
 export const eventInput = z
   .object({
     type: z.enum(EVENT_TYPES),
@@ -35,9 +48,19 @@ export const eventInput = z
     timezone: ianaTimeZone,
     locationName: z.string().trim().max(120).optional(),
     address: z.string().trim().max(300).optional(),
+    /** Set when the address was picked from a suggestion. */
+    place: z
+      .object({
+        lat: z.number().min(-90).max(90),
+        lng: z.number().min(-180).max(180),
+        city: z.string().max(120).optional(),
+        countryCode: z.string().length(2).optional(),
+      })
+      .optional(),
     addressVisibility: z.enum(ADDRESS_VISIBILITY).default('going'),
     capacity: z.number().int().min(1).max(1000).optional(),
     allowGuestDishes: z.boolean().default(true),
+    partyOptions: partyOptions.default({ allowPlusOnes: false, showGuestList: true }),
     menu: z.array(menuCategoryInput).max(12).default([]),
   })
   .refine((e) => !e.endsAt || new Date(e.endsAt) > new Date(e.startsAt), {
@@ -69,3 +92,13 @@ export const webRsvpInput = z.object({
   rsvp: rsvpInput,
 });
 export type WebRsvpInput = z.infer<typeof webRsvpInput>;
+
+/** A dish someone is bringing (fills a slot or adds a new one). */
+export const dishInput = z.object({
+  name: z.string().trim().min(1, 'What are you bringing?').max(80),
+  description: z.string().trim().max(300).optional(),
+  serves: z.number().int().min(1).max(500).optional(),
+  dietTags: z.array(z.enum(DIET_TAGS.map((t) => t.value))).default([]),
+  allergens: z.array(z.enum(ALLERGENS.map((t) => t.value))).default([]),
+});
+export type DishInput = z.infer<typeof dishInput>;

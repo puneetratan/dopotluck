@@ -27,3 +27,6 @@ dist/
 *.tsbuildinfo
 supabase/.temp/
 supabase/.branches/
+
+# Vercel CLI link
+.vercel

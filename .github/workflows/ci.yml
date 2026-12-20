@@ -1,12 +1,13 @@
 name: CI
 
+# Runs on every pull request. Pushes to main and release tags run it too, as the first
+# step of deploy.yml and release.yml, so nothing ships unless these checks pass.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -27,3 +28,29 @@ jobs:
       # Includes the database tests (PGlite: real Postgres, no Docker needed).
       - run: pnpm test
       - run: pnpm --filter @dopotluck/web build
+
+  # The RSVP website end to end: a production build in a real browser (desktop and phone
+  # sizes) against the full local Supabase stack, every migration applied.
+  web-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Only what the website needs: database, auth, API, storage.
+      - run: pnpm --filter @dopotluck/supabase exec supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime,realtime,mailpit,postgres-meta
+      - run: pnpm --filter @dopotluck/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @dopotluck/web e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7

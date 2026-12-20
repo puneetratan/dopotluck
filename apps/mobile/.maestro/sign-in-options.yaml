@@ -1,0 +1,14 @@
+appId: com.dopotluck.potluck.dev
+name: Sign-in screen offers Google, email (and Apple on iPhone); email checks the address
+---
+- runFlow: subflows/open-app.yaml
+- assertVisible: 'Continue with Google'
+- assertVisible: 'Continue with email'
+- assertNotVisible: 'Continue with phone number'
+- tapOn: 'Continue with email'
+- tapOn: 'Email address'
+- inputText: 'not-an-email'
+- tapOn: 'Email me a code'
+- assertVisible: 'Please check your email address.'
+- tapOn: 'Other ways to sign in'
+- assertVisible: 'Continue with Google'

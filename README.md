@@ -29,3 +29,5 @@ Running the apps against a local backend needs Docker: see [docs/SETUP.md](docs/
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) and [ARCHITECTURE-C4.md](docs/ARCHITECTURE-C4.md)
 - [DATA-MODEL.md](docs/DATA-MODEL.md): schema and migration plan
 - [SETUP.md](docs/SETUP.md): local setup and the accounts and keys still needed
+- [RELEASING.md](docs/RELEASING.md): the CI/CD pipeline, store releases and over-the-air updates
+- [TESTING.md](docs/TESTING.md): what each test layer covers and how to run it

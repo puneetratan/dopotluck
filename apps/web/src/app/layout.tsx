@@ -1,6 +1,8 @@
 import { brand } from '@dopotluck/shared';
 import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
+import { SiteFooter } from '@/components/site-footer';
+
 import './globals.css';
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
@@ -18,7 +20,10 @@ export const viewport: Viewport = { themeColor: brand.colors.primary };
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }

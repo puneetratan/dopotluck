@@ -1,0 +1,26 @@
+<!-- Sign-in code email (Supabase Auth: magic_link and confirmation templates). -->
+<div
+  style="
+    font-family:
+      -apple-system,
+      Segoe UI,
+      Roboto,
+      Helvetica,
+      Arial,
+      sans-serif;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px;
+    color: #1e1828;
+  "
+>
+  <h1 style="color: #5a3e9a; font-size: 24px; margin: 0 0 16px">dopotluck</h1>
+  <p style="font-size: 16px; margin: 0 0 16px">Here is your code to sign in:</p>
+  <p style="font-size: 32px; font-weight: 700; letter-spacing: 6px; margin: 0 0 16px">
+    {{ .Token }}
+  </p>
+  <p style="font-size: 14px; color: #6b6378; margin: 0">
+    Type it in the dopotluck app. It works for one hour. If you didn't ask for it, you can ignore
+    this email.
+  </p>
+</div>
