@@ -1,4 +1,5 @@
 export * from './brand';
+export * from './contact';
 export * from './enums';
 export * from './events';
 export * from './format';
