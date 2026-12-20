@@ -43,7 +43,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Only what the website needs: database, auth, API, storage.
-      - run: pnpm exec supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime,realtime,mailpit,postgres-meta
+      - run: pnpm --filter @dopotluck/supabase exec supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime,realtime,mailpit,postgres-meta
       - run: pnpm --filter @dopotluck/web exec playwright install --with-deps chromium
       - run: pnpm --filter @dopotluck/web e2e
       - if: failure()

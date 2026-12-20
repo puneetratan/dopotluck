@@ -17,7 +17,10 @@ const repoRoot = join(__dirname, '..', '..');
 /** Local Supabase URL and keys: from the environment (CI) or `supabase status`. */
 function localSupabase() {
   if (process.env.E2E_SUPABASE_URL) return;
-  const out = execSync('npx supabase status -o json', { cwd: repoRoot, stdio: 'pipe' }).toString();
+  const out = execSync('pnpm --filter @dopotluck/supabase exec supabase status -o json', {
+    cwd: repoRoot,
+    stdio: 'pipe',
+  }).toString();
   const s = JSON.parse(out.slice(out.indexOf('{'))) as Record<string, string>;
   process.env.E2E_SUPABASE_URL = s.API_URL;
   process.env.E2E_SUPABASE_SECRET_KEY = s.SECRET_KEY;
