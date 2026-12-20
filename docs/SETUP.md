@@ -42,6 +42,15 @@ migration, the themes and templates, phone sign-in with the same test number (va
 2027-06-30; real texts need Twilio), Apple sign-in for both app IDs, email sign-up off, and
 redirects for `dopotluck://`, `dopotluck-dev://` and `exp://`.
 
+Google sign-in uses the web OAuth client "dopotluck v3 (Supabase staging)" in the old app's Google
+Cloud project `potluck-mobile-app` (owned by the puneetsiet Google account), with redirect URI
+`https://vmyzoiqhrvekkuirbkbc.supabase.co/auth/v1/callback`. Production needs its own
+callback added to that client (or a second client). The consent screen's branding (name
+"DoPotluckDev", Firebase links) is shared with the old app and not yet updated.
+
+The RSVP website for staging is the Vercel project `dopotluck-staging`
+(https://dopotluck-staging.vercel.app), deployed by hand with the Vercel CLI from the repo root.
+
 - App: copy `apps/mobile/env/staging.env.example` to `env/staging.env`, then
   `pnpm --filter @dopotluck/mobile start:staging`.
 - Database password and project ref: `supabase/.env.staging.local` (git-ignored; keep a copy in a

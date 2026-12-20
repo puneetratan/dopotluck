@@ -10,7 +10,7 @@ Android apps, so no Mac build server is needed.
 | Every pull request | `ci.yml` | Format check, typecheck, lint, all tests (database and shared), website build |
 | Push to `main` | `deploy.yml` | The same checks, then: database migrations and the `push` function to Supabase → website to Vercel → app JavaScript to testers over the air (preview channel) |
 | Push a tag `v3.0.1` | `release.yml` | The same checks → **waits for your approval** → EAS builds signed `.ipa` and `.aab` → sent to TestFlight and Play internal testing → both files attached to a GitHub release |
-| By hand: "preview build" | `app-builds.yml` | An installable test build for your own phones (no store) |
+| By hand: "preview build" | `app-builds.yml` | An installable test build for testers' phones (no store) |
 | By hand: "hotfix" | `app-builds.yml` | The same checks → **waits for your approval** → current `main`'s JavaScript to store users over the air |
 
 Each deploy step is skipped until its repository variable is set (below), so the workflows are
@@ -25,15 +25,11 @@ form and release notes, and Play's staged rollout, happen there:
 ## One-time setup
 
 ### 1. EAS project
-```sh
-cd apps/mobile
-npx eas-cli@latest login
-npx eas-cli@latest init          # creates the project; prints its ID
-```
-`init` can't write the ID into `app.config.ts` (it's code, not JSON). Instead set **`EAS_PROJECT_ID`**:
-- in GitHub → Settings → Secrets and variables → Actions → **Variables**
-- in EAS → Project → Environment variables, for all three environments (builds read the app config on EAS's servers)
-- in `apps/mobile/.env.local`, for builds from your Mac
+Done (2026-12-17): **@puneetratan/dopotluck**, project ID `47797a84-937f-442c-95b0-565a2a5894cb`,
+written into `apps/mobile/app.config.ts` (the `EAS_PROJECT_ID` environment variable overrides it).
+For the GitHub workflows, also set the repository **variable** `EAS_PROJECT_ID` to that ID
+(GitHub → Settings → Secrets and variables → Actions → Variables): the EAS steps are skipped
+until it's set.
 
 Then on expo.dev create an access token and save it as the GitHub **secret** `EXPO_TOKEN`.
 
@@ -102,3 +98,28 @@ can go out as a **hotfix** (Actions → App builds → Run workflow → hotfix).
 `pnpm ios` and `pnpm android` (in `apps/mobile`) build and install a debug app on the
 simulator or emulator. The `ios/` and `android/` folders they create are generated and
 git-ignored; change native settings in `app.config.ts` instead.
+
+## Test builds for friends ("dopotluck (test)")
+The **preview** profile builds a separate app, "dopotluck (test)" (`com.dopotluck.potluck.preview`
+on Android, `com.potluckdev.dopotluck` on iPhone, an App ID already in the Apple account; link scheme `dopotluck-test://`), that installs next to the store app and talks to **staging**
+(settings in EAS → Environment variables → preview).
+
+```sh
+cd apps/mobile
+npx eas-cli@latest build --platform android --profile preview   # an .apk with a share link
+```
+Share the build's page (expo.dev → Builds → the build → Install): testers open it on their Android
+phone and allow installs from their browser once. JavaScript-only changes reach installed test
+builds without a new build: `npx eas-cli@latest update --channel preview --environment preview`.
+
+Testers sign in with Google (or Apple on iPhone). Staging's Apple provider lists
+`com.potluckdev.dopotluck` among its client IDs, so Apple sign-in accepts the test app.
+
+iPhone testers get the same app through TestFlight. The `testflight` profile is the preview app
+built for the App Store; run it yourself, because it signs in to your Apple account:
+```sh
+cd apps/mobile
+npx eas-cli@latest build -p ios --profile testflight --auto-submit-with-profile=testflight
+```
+Then add testers in App Store Connect → the app → TestFlight (internal: your team, no review;
+external: anyone by email or public link, after a short first review).

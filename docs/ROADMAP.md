@@ -33,10 +33,17 @@ An app for hosting **potlucks** (guests bring dishes) and **parties** (host prov
   (kept for review with a copy of the text) or block. Profile → Blocked people to unblock. Read-only once
   the event is cancelled.
 - **Block people** (from the chat): their messages disappear and no notifications of any kind come from them.
+- **Website pages:** Privacy policy (`/privacy`), Terms and conditions (`/terms`) and Contact us (`/contact`),
+  linked in a footer on every page. Contact messages are saved in `contact_messages` (5 an hour per sender,
+  deleted after 2 years) and emailed to the team through Resend once its key is set (see apps/web/.env.example).
+  The legal text is a plain-English draft: have it reviewed before the store release.
 
 **Not built yet (still v1):**
 - **Migration from the old app** (`tools/migrate`) and the "welcome back" message: needs the Firebase Auth export.
 - Email sent **from dopotluck** (web guests' updates and reminders; email invites from the server): needs an email service.
+  Update the privacy policy when it's added (it says today that invites go from the host's own apps).
+- A Resend account with dopotluck.com verified, so Contact us messages are emailed (they're saved until then).
+- Links to the privacy policy and terms inside the app (sign-in screen and Profile); App Store and Play need the URLs.
 - Guest limit with waitlist, "repeat monthly" in Host again.
 - Language and time zone settings; translations (i18n).
 - A way for the team to see new chat **reports** quickly (an email or Slack alert; App Store reviewers expect
@@ -48,7 +55,7 @@ An app for hosting **potlucks** (guests bring dishes) and **parties** (host prov
 ## v1: launch
 
 ### Accounts
-- Sign in with **Apple**, **Google** or **phone number (OTP)**. No email + password sign-in.
+- Sign in with **Apple**, **Google** or a **6-digit code by email**. No passwords, and no phone codes (no SMS service; decided 2026-12-17).
   - Migrated email + password users get in when their email matches their Google/Apple account, or through their phone number. **Decided 2026-12-16: no fallback.** Very few users signed up with email + password, so the rest are accepted as lost.
 - **Migration:** existing dopotluck users and their data move to the new app. Old events become *past events*.
 - **Welcome back:** on first sign-in after migration, show "We brought over your N past events and N friends".
@@ -149,6 +156,7 @@ An app for hosting **potlucks** (guests bring dishes) and **parties** (host prov
 | 2026-12-15 | Guests RSVP on the web without installing. Claiming a dish requires the app. |
 | 2026-12-15 | Sign-in: Apple, Google, phone OTP. |
 | 2026-12-16 | Contact invites go through the phone's own SMS app. No server SMS, no contact matching in v1. |
+| 2026-12-17 | v1 sign-in: Apple, Google and an email code. Phone codes dropped (Supabase needs a paid SMS service such as Twilio). The email code lets old-app email + password users on non-Gmail addresses get back into their accounts. Email codes need Resend (custom SMTP) before they work on staging or production. |
 | 2026-12-16 | Templates and themes are in v1, stored as data. |
 | 2026-12-16 | Preview step before publishing an event. |
 | 2026-12-16 | AI theme customization is a later paid feature, hidden in v1. |
