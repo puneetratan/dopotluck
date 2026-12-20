@@ -13,7 +13,7 @@ export class SignInCancelled extends Error {}
 /** Turns provider errors into something a person can act on. */
 function friendly(message: string, provider: string) {
   if (/provider is not enabled|Unsupported provider|not enabled/i.test(message)) {
-    return `${provider} sign-in isn’t switched on yet. Use your phone number for now.`;
+    return `${provider} sign-in isn’t switched on yet. Use your email for now.`;
   }
   return message;
 }

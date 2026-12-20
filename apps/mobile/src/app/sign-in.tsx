@@ -19,15 +19,18 @@ import { Button } from '@/ui/button';
 import { colors, radius, space, type } from '@/ui/theme';
 
 /**
- * Sign in with Apple, Google or a phone number (no passwords).
- * Locally: (415) 212-7777 with code 123456. Apple and Google need the
- * providers switched on in Supabase (docs/SETUP.md).
+ * Sign in with Apple, Google or a 6-digit code sent by email (no passwords).
+ * Phone codes are only offered in development builds, for the test number
+ * (415) 212-7777 with code 123456: production has no SMS service (docs/ROADMAP.md).
+ * Apple and Google need the providers switched on in Supabase (docs/SETUP.md).
  */
 const region = getLocales()[0]?.regionCode ?? null;
+/** Off where the backend can't email codes yet (EXPO_PUBLIC_EMAIL_SIGNIN=off, e.g. staging before Resend). */
+const EMAIL_SIGNIN = process.env.EXPO_PUBLIC_EMAIL_SIGNIN !== 'off';
 const regionCode = callingCode(region);
 
 export default function SignIn() {
-  const [step, setStep] = useState<'choose' | 'phone'>('choose');
+  const [step, setStep] = useState<'choose' | 'email' | 'phone'>('choose');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
   const apple = useQuery({
@@ -86,13 +89,27 @@ export default function SignIn() {
               loading={busy === 'google'}
               onPress={() => social('google')}
             />
-            <Button title="Continue with phone number" onPress={() => setStep('phone')} />
+            {EMAIL_SIGNIN ? (
+              <Button title="Continue with email" onPress={() => setStep('email')} />
+            ) : null}
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <Text style={[type.muted, styles.note]}>
-              Used dopotluck before? Sign in with the same Google, Apple or phone account and your
-              past events and friends come with you.
+              Used dopotluck before? Sign in with the same{' '}
+              {EMAIL_SIGNIN ? 'Google, Apple or email' : 'Google or Apple'} account and your past
+              events and friends come with you.
             </Text>
+            {__DEV__ ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setStep('phone')}
+                style={styles.back}
+              >
+                <Text style={styles.backText}>Test phone number (development only)</Text>
+              </Pressable>
+            ) : null}
           </View>
+        ) : step === 'email' ? (
+          <EmailSignIn onBack={() => setStep('choose')} />
         ) : (
           <PhoneSignIn onBack={() => setStep('choose')} />
         )}
@@ -101,6 +118,113 @@ export default function SignIn() {
   );
 }
 
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** A 6-digit code by email: signs in existing accounts (old-app users too) and creates new ones. */
+function EmailSignIn({ onBack }: { onBack: () => void }) {
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function sendCode() {
+    setError(null);
+    const address = email.trim().toLowerCase();
+    if (!EMAIL.test(address)) return setError('Please check your email address.');
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithOtp({ email: address });
+    setBusy(false);
+    if (error) {
+      return setError(
+        /rate limit|security purposes/i.test(error.message)
+          ? 'Please wait a minute before asking for another code.'
+          : error.message,
+      );
+    }
+    setCode('');
+    setSentTo(address);
+  }
+
+  async function verify() {
+    if (!sentTo) return;
+    setError(null);
+    setBusy(true);
+    const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code, type: 'email' });
+    setBusy(false);
+    if (error) {
+      setError(
+        /expired|invalid/i.test(error.message)
+          ? 'That code didn’t work. Check it, or send a new one.'
+          : error.message,
+      );
+    }
+  }
+
+  return (
+    <View style={styles.form}>
+      {sentTo ? (
+        <>
+          <Text style={type.body}>Enter the 6-digit code we emailed to {sentTo}</Text>
+          <TextInput
+            style={styles.input}
+            value={code}
+            onChangeText={(t) => {
+              setCode(t.replace(/\D/g, ''));
+              setError(null);
+            }}
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            textContentType="oneTimeCode"
+            maxLength={6}
+            returnKeyType="done"
+            onSubmitEditing={() => code.length === 6 && verify()}
+            placeholder="123456"
+            accessibilityLabel="Code from the email"
+            autoFocus
+          />
+          <Button title="Sign in" onPress={verify} loading={busy} disabled={code.length !== 6} />
+          <Text style={[type.muted, styles.hint]}>
+            Not there? Check your spam folder. The code works for one hour.
+          </Text>
+          <Button title="Send a new code" variant="outline" onPress={sendCode} disabled={busy} />
+          <Button title="Use a different email" variant="outline" onPress={() => setSentTo(null)} />
+        </>
+      ) : (
+        <>
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={(t) => {
+              setEmail(t);
+              setError(null);
+            }}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+            returnKeyType="send"
+            onSubmitEditing={sendCode}
+            placeholder="you@example.com"
+            accessibilityLabel="Email address"
+            autoFocus
+          />
+          <Text style={[type.muted, styles.hint]}>
+            We’ll email you a 6-digit code. No password needed.
+          </Text>
+          <Button title="Email me a code" onPress={sendCode} loading={busy} />
+        </>
+      )}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Pressable accessibilityRole="button" onPress={onBack} style={styles.back}>
+        <Text style={styles.backText}>Other ways to sign in</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Development only: the test number (no SMS service in production). */
 function PhoneSignIn({ onBack }: { onBack: () => void }) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
