@@ -15,6 +15,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useProfile, useThemes, useUpdateDisplayName } from '@/features/events/api';
 import { useHomeEvents, type HomeEvent } from '@/features/events/home';
+import { PasteInvite } from '@/features/invites/paste-invite';
 import { useUnreadCount } from '@/features/notifications/api';
 import { useSession } from '@/providers/session';
 import { Button } from '@/ui/button';
@@ -86,6 +87,8 @@ export default function Home() {
       ) : (
         <ScrollView
           contentContainerStyle={styles.content}
+          // The invite box's button works on the first tap with the keyboard up.
+          keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
               refreshing={events.isFetching && !events.isPending}
@@ -141,6 +144,8 @@ export default function Home() {
           ) : (
             list.map((e) => <EventCard key={e.id} event={e} tint={tint(e.theme_id)} />)
           )}
+
+          {data && (shownTab === 'invited' || !data.invited.length) ? <PasteInvite /> : null}
 
           {data?.past.length ? (
             <View style={styles.past}>
@@ -236,7 +241,7 @@ function NameCard({ userId }: { userId: string | undefined }) {
         onChangeText={setName}
         autoComplete="name"
         textContentType="name"
-        placeholder="Priya Sharma"
+        placeholder="Enter Name"
         maxLength={60}
         error={save.error?.message}
       />

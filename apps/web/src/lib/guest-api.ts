@@ -67,6 +67,7 @@ export async function sendGuestRsvp(input: {
   kids: number;
   dietaryNote?: string;
   plusOneNames?: string[];
+  email?: string;
 }): Promise<{ token: string }> {
   const { data, error } = await db().rpc('guest_rsvp', {
     p_token: input.token,
@@ -76,7 +77,17 @@ export async function sendGuestRsvp(input: {
     p_kids: input.kids,
     p_dietary_note: input.dietaryNote ?? null,
     p_plus_one_names: input.plusOneNames ?? [],
+    p_email: input.email ?? null,
   });
   if (error) throw new Error(error.message);
   return data as { token: string };
+}
+
+export type GuestAccount = { email: string | null; in_app: boolean };
+
+/** A personal invite's email (to fill in the form) and whether it is in someone's app. */
+export async function getGuestAccount(token: string): Promise<GuestAccount | null> {
+  const { data, error } = await db().rpc('guest_account', { p_token: token });
+  if (error) return null; // never breaks the invite page
+  return (data as GuestAccount | null) ?? null;
 }

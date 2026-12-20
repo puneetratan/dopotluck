@@ -91,6 +91,12 @@ export function useHomeEvents(me: string | undefined) {
     queryKey: ['events', 'home', me],
     enabled: !!me,
     queryFn: async () => {
+      // Web RSVPs left with this account's verified email join it first, so a guest who
+      // answered on the website sees the event here. Never blocks the home screen.
+      await supabase.rpc('link_my_invites').then(
+        () => undefined,
+        () => undefined,
+      );
       const since = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
       const [upcoming, past] = await Promise.all([
         supabase

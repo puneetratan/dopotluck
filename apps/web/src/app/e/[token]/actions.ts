@@ -13,6 +13,7 @@ const form = z.object({
   token: z.string().regex(/^[0-9a-f]{32}$/),
   needsName: z.enum(['0', '1']),
   name: z.string().trim().max(60).optional(),
+  email: z.email('Please check your email address.').max(254).toLowerCase().optional(),
 });
 
 /** Saves the RSVP; share-link guests are sent to their own personal link. */
@@ -21,8 +22,14 @@ export async function submitRsvp(_prev: RsvpState, data: FormData): Promise<Rsvp
     token: data.get('token'),
     needsName: data.get('needsName'),
     name: data.get('name') || undefined,
+    email: String(data.get('email') ?? '').trim() || undefined,
   });
-  if (!meta.success) return { error: 'This invite link looks broken. Ask the host for a new one.' };
+  if (!meta.success) {
+    const emailIssue = meta.error.issues.find((i) => i.path[0] === 'email');
+    return {
+      error: emailIssue?.message ?? 'This invite link looks broken. Ask the host for a new one.',
+    };
+  }
   if (meta.data.needsName === '1' && !meta.data.name)
     return { error: 'Please tell the host your name.' };
 
@@ -49,6 +56,7 @@ export async function submitRsvp(_prev: RsvpState, data: FormData): Promise<Rsvp
       kids: rsvp.data.kids,
       dietaryNote: rsvp.data.dietaryNote,
       plusOneNames: rsvp.data.plusOneNames,
+      email: meta.data.email,
     });
     personal = res.token;
   } catch (err) {

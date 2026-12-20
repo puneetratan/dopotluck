@@ -11,7 +11,7 @@ import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
-import { getGuestEvent } from '@/lib/guest-api';
+import { getGuestAccount, getGuestEvent } from '@/lib/guest-api';
 
 import { RsvpForm } from './rsvp-form';
 
@@ -55,13 +55,15 @@ async function Invite({
   const { sent } = await searchParams;
   if (!tokenOk(token)) notFound();
 
-  const g = await getGuestEvent(token);
+  const [g, account] = await Promise.all([getGuestEvent(token), getGuestAccount(token)]);
   if (!g) notFound();
 
-  // Someone who already answered through the group link gets their own page back.
+  // Someone who already answered through the group link gets their own page back
+  // (unless that RSVP has since joined their app guest and is gone).
   if (g.invite.is_share_link) {
     const mine = (await cookies()).get(`dp_${token}`)?.value;
-    if (mine && tokenOk(mine) && mine !== token) redirect(`/e/${mine}`);
+    if (mine && tokenOk(mine) && mine !== token && (await getGuestEvent(mine)))
+      redirect(`/e/${mine}`);
   }
 
   const e = g.event;
@@ -72,7 +74,11 @@ async function Invite({
   const openSlots = g.menu.reduce((n, c) => n + c.items.filter((i) => i.open).length, 0);
   const mapsQuery = e.address ?? e.location_name;
   const rsvp = g.invite.rsvp;
-  const appLink = `dopotluck://e/${token}`;
+  // Each environment opens its own app: dopotluck-test on staging, dopotluck in production.
+  // Store buttons only for the store app (testers get theirs from TestFlight or a link).
+  const scheme = process.env.APP_SCHEME || 'dopotluck';
+  const appLink = `${scheme}://e/${token}`;
+  const storeApp = scheme === 'dopotluck';
 
   return (
     <div className="flex w-full max-w-lg flex-col gap-5">
@@ -160,7 +166,14 @@ async function Invite({
                     ? 'Got it, maybe!'
                     : 'Thanks for letting them know.'}
               </p>
-              <p className="text-sm text-green-900">{host} will see your reply.</p>
+              <p className="text-sm text-green-900">
+                {host} will see your reply.
+                {account?.in_app
+                  ? ' It’s in your dopotluck app too.'
+                  : account?.email
+                    ? ' Sign in to the dopotluck app with your email to see it there.'
+                    : ''}
+              </p>
             </div>
           ) : null}
           <RsvpForm
@@ -169,6 +182,8 @@ async function Invite({
             allowPlusOnes={!!e.party_options.allow_plus_ones}
             current={rsvp}
             name={g.invite.name}
+            email={account?.email ?? null}
+            inApp={!!account?.in_app}
           />
         </section>
       ) : null}
@@ -196,19 +211,29 @@ async function Invite({
               </div>
             ))}
           </div>
-          {e.type === 'potluck' && !cancelled ? (
-            <div className="mt-5 rounded-2xl bg-canvas p-4">
-              <p className="font-semibold">Want to bring a dish?</p>
-              <p className="text-sm text-ink-muted">
-                Get the free dopotluck app to claim a slot, see updates and get a reminder.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <a
-                  href={appLink}
-                  className="rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-dark"
-                >
-                  Open in the app
-                </a>
+        </section>
+      ) : null}
+
+      {!cancelled ? (
+        <section className="rounded-3xl border border-line bg-white p-6 shadow-sm">
+          <p className="font-semibold">
+            {e.type === 'potluck' && openSlots ? 'Want to bring a dish?' : 'Get it in the app'}
+          </p>
+          <p className="text-sm text-ink-muted">
+            {e.type === 'potluck' && openSlots
+              ? 'Get the free dopotluck app to claim a slot, see updates and get a reminder.'
+              : 'Get the free dopotluck app for updates, the group chat and a reminder.'}{' '}
+            Already have it? Open this invite there and your RSVP comes with it.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href={appLink}
+              className="rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-dark"
+            >
+              Open in the app
+            </a>
+            {storeApp ? (
+              <>
                 <a
                   href={brand.appStoreUrl}
                   className="rounded-xl border border-line px-4 py-2 text-sm font-semibold"
@@ -221,9 +246,9 @@ async function Invite({
                 >
                   Google Play
                 </a>
-              </div>
-            </div>
-          ) : null}
+              </>
+            ) : null}
+          </div>
         </section>
       ) : null}
 

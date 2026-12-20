@@ -13,6 +13,7 @@ grant usage on schema auth to anon, authenticated, service_role;
 create table auth.users (
   id uuid primary key,
   email text,
+  email_confirmed_at timestamptz,
   phone text,
   raw_user_meta_data jsonb default '{}'
 );

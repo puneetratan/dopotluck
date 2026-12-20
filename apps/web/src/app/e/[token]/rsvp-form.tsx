@@ -15,6 +15,10 @@ type Props = {
     dietary_note: string | null;
   } | null;
   name: string | null;
+  /** The email already on this invite, if any. */
+  email: string | null;
+  /** This RSVP is already in the guest's dopotluck app: no need to ask for an email. */
+  inApp: boolean;
 };
 
 const OPTIONS = [
@@ -23,7 +27,7 @@ const OPTIONS = [
   { value: 'no', label: 'Can’t go' },
 ] as const;
 
-export function RsvpForm({ token, needsName, allowPlusOnes, current, name }: Props) {
+export function RsvpForm({ token, needsName, allowPlusOnes, current, name, email, inApp }: Props) {
   const [state, action, pending] = useActionState<RsvpState, FormData>(submitRsvp, {});
   const [status, setStatus] = useState<'yes' | 'maybe' | 'no'>(current?.status ?? 'yes');
   const [adults, setAdults] = useState(current?.adults || 1);
@@ -72,6 +76,26 @@ export function RsvpForm({ token, needsName, allowPlusOnes, current, name }: Pro
             className="rounded-xl border border-line bg-white px-4 py-3"
             placeholder="So the host knows who’s coming"
           />
+        </label>
+      ) : null}
+
+      {!inApp ? (
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-semibold">Your email (optional)</span>
+          <input
+            name="email"
+            type="email"
+            maxLength={254}
+            autoComplete="email"
+            inputMode="email"
+            defaultValue={email ?? ''}
+            className="rounded-xl border border-line bg-white px-4 py-3"
+            placeholder="you@example.com"
+            aria-describedby="email-hint"
+          />
+          <span id="email-hint" className="text-sm text-ink-muted">
+            Sign in to the dopotluck app with this email to see this event there.
+          </span>
         </label>
       ) : null}
 

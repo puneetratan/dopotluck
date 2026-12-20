@@ -20,15 +20,25 @@ export async function freshDb(): Promise<PGlite> {
   return db;
 }
 
-/** Creates an account the way Supabase Auth does (the profile comes from the trigger). */
+/**
+ * Creates an account the way Supabase Auth does (the profile comes from the trigger).
+ * An email counts as verified (as with Google, Apple or an email code) unless `unverified`.
+ */
 export async function createUser(
   db: PGlite,
   id: string,
-  meta: { name?: string; phone?: string; email?: string } = {},
+  meta: { name?: string; phone?: string; email?: string; unverified?: boolean } = {},
 ) {
   await db.query(
-    `insert into auth.users (id, email, phone, raw_user_meta_data) values ($1, $2, $3, $4)`,
-    [id, meta.email ?? null, meta.phone ?? null, JSON.stringify({ full_name: meta.name })],
+    `insert into auth.users (id, email, email_confirmed_at, phone, raw_user_meta_data)
+     values ($1, $2, $3, $4, $5)`,
+    [
+      id,
+      meta.email ?? null,
+      meta.email && !meta.unverified ? new Date().toISOString() : null,
+      meta.phone ?? null,
+      JSON.stringify({ full_name: meta.name }),
+    ],
   );
 }
 
