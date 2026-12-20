@@ -1,0 +1,5 @@
+# Maestro end-to-end tests for the app (https://maestro.dev). They drive the development
+# build ("dopotluck (dev)") on an emulator or simulator, against the LOCAL Supabase stack,
+# signing in with the local test number. See docs/TESTING.md.
+flows:
+  - '*.yaml'

@@ -1,0 +1,46 @@
+appId: com.dopotluck.potluck.dev
+name: A host creates and publishes a potluck, claims a dish, then posts in its group chat
+---
+- runFlow: subflows/sign-in.yaml
+- evalScript: ${output.title = 'Maestro Potluck ' + Date.now().toString().slice(-6)}
+- tapOn: 'New event'
+- tapOn: 'Start from blank'
+- tapOn: 'Event name'
+- inputText: ${output.title}
+- scrollUntilVisible:
+    element: 'Preview invite'
+- tapOn: 'Preview invite'
+- assertVisible: ${output.title}
+- scrollUntilVisible:
+    element: 'Looks good · Publish'
+- tapOn: 'Looks good · Publish'
+# The published event's own screen.
+- extendedWaitUntil:
+    visible: 'Potluck · you’re hosting'
+    timeout: 20000
+- assertVisible: ${output.title}
+- assertVisible: '0 of 7 claimed'
+# Claim the first open slot.
+- tapOn:
+    text: 'I’ll bring'
+    index: 0
+- tapOn: 'Dish name'
+- inputText: 'Samosas'
+- scrollUntilVisible:
+    element: 'Save my dish'
+- tapOn: 'Save my dish'
+- extendedWaitUntil:
+    visible: '1 of 7 claimed'
+    timeout: 15000
+- assertVisible: 'Samosas'
+- scrollUntilVisible:
+    element: 'Invite friends'
+- scrollUntilVisible:
+    element: 'Group chat'
+- tapOn: 'Group chat'
+- tapOn: 'Message'
+- inputText: 'Hello from Maestro! Bringing samosas.'
+- tapOn: 'Send'
+- extendedWaitUntil:
+    visible: 'Hello from Maestro! Bringing samosas.'
+    timeout: 10000
